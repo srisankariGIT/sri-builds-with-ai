@@ -38,6 +38,7 @@ export default function Home() {
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [chatDraft, setChatDraft] = useState(null);
+  const [chatLastSavedReminderId, setChatLastSavedReminderId] = useState(null);
 
   async function request(path, options = {}, authToken = token) {
     const response = await fetch(`${API}${path}`, {
@@ -142,7 +143,7 @@ export default function Home() {
       }));
       const result = await request("/reminders/chat/", {
         method: "POST",
-        body: JSON.stringify({ message: messageText, history }),
+        body: JSON.stringify({ message: messageText, history, last_saved_reminder_id: chatLastSavedReminderId }),
       });
       setChatMessages((current) => [
         ...current,
@@ -150,7 +151,7 @@ export default function Home() {
         { role: "assistant", content: result.message || "Let's add a little more detail." },
       ]);
       setChatInput("");
-      if (result.draft) setChatDraft(result.draft);
+      if (result.draft) setChatDraft({ ...result.draft, _action: result.action || "create", _targetId: result.target_reminder_id || null });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -162,18 +163,22 @@ export default function Home() {
     if (!chatDraft || busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
+      const { _action, _targetId, ...draftFields } = chatDraft;
       const payload = {
-        ...chatDraft,
-        remind_at: new Date(chatDraft.remind_at).toISOString(),
+        ...draftFields,
+        remind_at: new Date(draftFields.remind_at).toISOString(),
       };
-      await request("/reminders/", { method: "POST", body: JSON.stringify(payload) });
+      const savedReminder = _action === "update" && _targetId
+        ? await request(`/reminders/${_targetId}/`, { method: "PATCH", body: JSON.stringify(payload) })
+        : await request("/reminders/", { method: "POST", body: JSON.stringify(payload) });
+      setChatLastSavedReminderId(savedReminder.id);
       setChatMessages((current) => [
         ...current,
         { role: "assistant", content: "Your reminder is saved. You can find it in your dashboard." },
       ]);
       setChatDraft(null);
       await loadDashboard();
-      setMessage("Reminder saved.");
+      setMessage(_action === "update" ? "Reminder updated." : "Reminder saved.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -191,6 +196,7 @@ export default function Home() {
 
   function startNewChat() {
     setChatDraft(null);
+    setChatLastSavedReminderId(null);
     setChatInput("");
     setChatMessages([
       { role: "assistant", content: "Hi! I'm MOMent AI. Tell me what you need to remember, and I'll ask a quick follow-up if I need more details." },
