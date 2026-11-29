@@ -28,3 +28,58 @@
 .chat-draft-actions .primary-btn{font-size:10px;padding:9px 12px}
 .chat-agent .ai-caption{font-size:9px;color:#9a95a5;margin:9px 0 0;line-height:1.5}
 @media(max-width:700px){.chat-bubble{max-width:96%}.chat-composer{align-items:stretch}.chat-composer .ai-draft-btn{align-self:flex-end}}
+
+/* MOMent AI chat-first burgundy theme */
+:root{--ink:#2d1720;--muted:#8f7780;--line:#f0e3e7;--purple:#b42b51;--purple-dark:#7d1935;--lav:#f8e9ee;--paper:#fff8fa;--peach:#fbe9ed;--mint:#f4e9ec}
+body{background:var(--paper);color:var(--ink)}
+.sidebar{background:#420516;color:#fff;border-right:0}
+.sidebar .brand{color:#fff}
+.sidebar .brand-mark{background:#e63e6d;color:#fff}
+.sidebar .brand-ai{color:#f7a9bd}
+.sidebar .side-label{color:#d69aaa}
+.sidebar .side-link{color:#f0c4d0}
+.sidebar .side-link.active,.sidebar .side-link.selected{background:#7d1935;color:#fff}
+.sidebar .category-dot{background:#e63e6d}
+.sidebar-bottom{border-color:#7d1935}
+.profile-text strong{color:#fff}.profile-text span,.logout{color:#e4a8b9}
+.avatar{background:#b42b51;color:#fff}
+.topbar{background:#fff;border-color:var(--line)}
+.eyebrow{color:#b42b51}
+.muted{color:#a77b89}
+.primary-btn,.user-bubble,.ai-draft-btn{background:#b42b51}
+.primary-btn:hover{background:#7d1935}
+.chat-workspace{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;min-height:calc(100vh - 175px)}
+.chat-main-panel{min-height:calc(100vh - 175px);display:flex;flex-direction:column;padding:22px}
+.chat-main-panel .chat-agent{border:0;padding:0;margin:0;display:flex;flex:1;flex-direction:column;min-height:calc(100vh - 225px)}
+.chat-main-panel .chat-agent-heading{padding:0 0 15px;border-bottom:1px solid var(--line)}
+.chat-agent-heading h4{font:600 22px 'Playfair Display',serif;color:#420516}
+.chat-transcript-main{flex:1;max-height:none;min-height:360px;overflow:auto;background:#fff;border:0;padding:20px 8px;gap:18px}
+.chat-bubble{font-size:13px;padding:13px 15px}
+.assistant-bubble{background:#f8e9ee;color:#421c29}
+.user-bubble span{color:#ffe0e9}
+.chat-composer-main{padding:9px;border:1px solid #e8cbd4;border-radius:14px;background:#fff;box-shadow:0 5px 20px #4205160d}
+.chat-composer-main textarea{border:0;box-shadow:none!important;resize:none;font-size:13px;padding:10px}
+.chat-composer-main .ai-draft-btn{width:38px;height:38px;border-radius:10px;font-size:18px;display:grid;place-items:center;padding:0}
+.reminders-sidebar{position:sticky;top:18px;max-height:calc(100vh - 135px);display:flex;flex-direction:column;overflow:hidden}
+.reminders-sidebar .panel-heading{margin-bottom:12px}
+.reminders-sidebar .panel-heading h3{font-size:19px;color:#420516}
+.reminder-summary{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.reminder-summary span{font-size:9px;color:#7d1935;background:#f8e9ee;border-radius:20px;padding:6px 9px}
+.reminder-search{width:100%;margin-bottom:12px}
+.reminders-sidebar .filter-row{overflow-x:auto;flex-wrap:nowrap}
+.reminders-sidebar .filter-chip{white-space:nowrap}
+.reminders-sidebar .reminder-list{max-height:none;overflow:auto}
+.reminders-sidebar .reminder{gap:8px}
+.reminders-sidebar .reminder-copy strong{color:#421c29}
+.reminders-sidebar .reminder-meta span:first-child{background:#f8e9ee;color:#7d1935}
+.chat-draft-card{border-color:#e9bdcb;background:#fff5f8}
+.chat-draft-card>strong{color:#420516}
+.count{background:#f8e9ee;color:#7d1935}
+.quiet-btn{border-color:#e8cbd4;color:#7d1935}
+.filter-chip.chosen{background:#f8e9ee;border-color:#e9bdcb;color:#7d1935}
+.check-btn{border-color:#d9aab9}
+.completed .check-btn{background:#b42b51;border-color:#b42b51}
+.app-footer span{color:#b42b51}
+@media(max-width:1100px){.chat-workspace{grid-template-columns:minmax(0,1fr) 310px}}
+@media(max-width:800px){.chat-workspace{grid-template-columns:1fr}.chat-main-panel{min-height:620px}.chat-main-panel .chat-agent{min-height:570px}.reminders-sidebar{position:static;max-height:560px}.chat-transcript-main{min-height:300px}}
+@media(max-width:700px){.sidebar{background:#420516}.chat-main-panel{padding:15px;min-height:560px}.chat-main-panel .chat-agent{min-height:520px}.chat-transcript-main{min-height:260px;padding:14px 2px}.reminders-sidebar{max-height:500px}}
