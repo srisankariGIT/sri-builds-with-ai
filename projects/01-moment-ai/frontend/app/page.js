@@ -18,6 +18,7 @@ function displayDate(value) {
 export default function Home() {
   const [token, setToken] = useState("");
   const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
   const [authMode, setAuthMode] = useState("login");
   const [auth, setAuth] = useState({ username: "", email: "", first_name: "", password: "", password_confirm: "" });
   const [items, setItems] = useState([]);
@@ -59,7 +60,11 @@ export default function Home() {
       }
     }
     const data = response.status === 204 ? null : await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.detail || Object.values(data || {}).flat().join(" ") || "Something went wrong.");
+    if (!response.ok) {
+      const error = new Error(data?.detail || Object.values(data || {}).flat().join(" ") || "Something went wrong.");
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -72,17 +77,25 @@ export default function Home() {
     setItems(reminders);
   }
 
-  // The initial session restore intentionally runs once on mount.
+  // Restore the saved session once on mount. Only clear credentials when
+  // the API confirms that authentication is invalid; transient API/network
+  // failures should not destroy a user's saved session.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const saved = window.localStorage.getItem("moment_access");
     if (saved) {
       setToken(saved);
-      loadDashboard(saved).catch(() => {
-        window.localStorage.removeItem("moment_access");
-        window.localStorage.removeItem("moment_refresh");
-        setToken("");
-      });
+      loadDashboard(saved).catch((err) => {
+        if (err.status === 401 || err.status === 403) {
+          window.localStorage.removeItem("moment_access");
+          window.localStorage.removeItem("moment_refresh");
+          setToken("");
+        } else {
+          setError("We couldn't reach MOMent AI. Your saved session has been kept. Please check your connection and refresh the page.");
+        }
+      }).finally(() => setAuthChecking(false));
+    } else {
+      setAuthChecking(false);
     }
   }, []);
 
@@ -181,6 +194,18 @@ export default function Home() {
 
   const pending = items.filter((item) => !item.is_completed).length;
   const completed = items.length - pending;
+
+  if (authChecking) return (
+    <main className="auth-shell">
+      <section className="auth-panel">
+        <div className="auth-card">
+          <span className="eyebrow muted">MOMENT AI</span>
+          <h2>Restoring your space...</h2>
+          <p className="subcopy">Please wait while we securely load your reminders.</p>
+        </div>
+      </section>
+    </main>
+  );
 
   if (!token || !user) return (
     <main className="auth-shell">
