@@ -172,6 +172,18 @@ class ChatReminderView(APIView):
         message = request.data.get("message", "")
         history = request.data.get("history", [])
         last_saved_reminder_id = request.data.get("last_saved_reminder_id")
+        pending_draft = request.data.get("pending_draft")
+        if not isinstance(pending_draft, dict):
+            pending_draft = None
+        else:
+            pending_draft = {
+                "title": str(pending_draft.get("title") or "")[:255],
+                "description": str(pending_draft.get("description") or "")[:2000],
+                "category": str(pending_draft.get("category") or "Personal")[:50],
+                "remind_at": str(pending_draft.get("remind_at") or "")[:100],
+            }
+            if not pending_draft["title"] or not pending_draft["remind_at"]:
+                pending_draft = None
 
         if not isinstance(message, str) or not message.strip():
             return Response({"error": "Type a message to continue."}, status=status.HTTP_400_BAD_REQUEST)
@@ -238,6 +250,12 @@ class ChatReminderView(APIView):
                     "remind_at": last_saved_reminder.remind_at.isoformat(),
                 })
                 + "\\nThis is an edit to that reminder. Return its complete updated details as draft."
+            )
+        elif pending_draft:
+            system_instruction += (
+                "\\nCURRENT UNSAVED DRAFT: " + json.dumps(pending_draft)
+                + "\\nThe user is refining this unsaved draft. Apply the latest requested change "
+                "to these details and return the complete revised draft. Do not create a second reminder."
             )
         contents = safe_history + [{"role": "user", "parts": [{"text": message.strip()}]}]
         payload = {
