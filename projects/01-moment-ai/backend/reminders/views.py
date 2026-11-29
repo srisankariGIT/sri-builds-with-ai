@@ -158,3 +158,130 @@ class ParseReminderView(APIView):
             },
             "requires_confirmation": True,
         })
+
+
+
+class ChatReminderView(APIView):
+    """Handle one turn in a reminder-focused chat; return drafts but never save them."""
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "ai_parse"
+
+    def post(self, request):
+        message = request.data.get("message", "")
+        history = request.data.get("history", [])
+
+        if not isinstance(message, str) or not message.strip():
+            return Response({"error": "Type a message to continue."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(message) > 1000:
+            return Response({"error": "Please keep each message under 1,000 characters."}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(history, list) or len(history) > 12:
+            return Response({"error": "This chat is too long. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
+
+        safe_history = []
+        for turn in history:
+            if not isinstance(turn, dict) or turn.get("role") not in ("user", "model"):
+                return Response({"error": "The chat history is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
+            content = turn.get("content")
+            if not isinstance(content, str) or not content.strip() or len(content) > 1000:
+                return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
+            safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
+
+        api_key = os.getenv("GEMINI_API_KEY")
+        model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+        if not api_key:
+            return Response(
+                {"error": "AI chat is not configured yet. You can still create a reminder using the form."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        now = timezone.localtime().isoformat()
+        system_instruction = (
+            "You are MOMent AI, a warm, concise personal and family reminder assistant. "
+            "Your main task is to help the signed-in user prepare exactly one reminder through conversation. "
+            "Current local date and time: " + now + " (Asia/Kolkata). "
+            "Ask only one short follow-up question when an essential detail is missing. "
+            "Do not invent dates or times. Resolve relative dates using the supplied current local time. "
+            "A reminder needs a clear title and a future date and time. "
+            "Allowed categories: Family, Kids, Work, Health, Personal, Other. "
+            "Return ONLY a JSON object with keys: reply, draft. "
+            "reply is the short natural-language response to show in chat. "
+            "draft is null until all required details are clear. Once complete, draft must be an object "
+            "with title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
+            "If the user changes a detail, update the draft accordingly. "
+            "If the user asks for multiple reminders, politely handle one at a time. "
+            "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
+            "and will save it only after the user explicitly confirms."
+        )
+        contents = safe_history + [{"role": "user", "parts": [{"text": message.strip()}]}]
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_instruction}]},
+            "contents": contents,
+            "generationConfig": {
+                "temperature": 0.2,
+                "responseMimeType": "application/json",
+            },
+        }
+        outbound = Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(outbound, timeout=25) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            parts = result["candidates"][0]["content"]["parts"]
+            content = next(part["text"] for part in parts if isinstance(part.get("text"), str))
+            answer = json.loads(content)
+        except HTTPError as exc:
+            try:
+                error_body = exc.read().decode("utf-8", errors="replace")[:1000]
+            except Exception:
+                error_body = "No response body"
+            logger.error("Gemini chat API returned HTTP %s: %s", exc.code, error_body)
+            return Response(
+                {"error": "I couldn't respond right now. Please try again in a moment."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except (URLError, TimeoutError) as exc:
+            logger.error("Gemini chat connection failed: %s", getattr(exc, "reason", str(exc)))
+            return Response(
+                {"error": "I couldn't connect right now. Please check your connection and try again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except (KeyError, IndexError, StopIteration, ValueError, TypeError) as exc:
+            logger.exception("Gemini chat response could not be parsed: %s", exc)
+            return Response(
+                {"error": "I couldn't understand that response. Please try sending your message again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        reply = str(answer.get("reply") or "I can help with that. What date and time should I use?").strip()[:1000]
+        raw_draft = answer.get("draft")
+        draft = None
+        if isinstance(raw_draft, dict):
+            title = str(raw_draft.get("title") or "").strip()
+            category = str(raw_draft.get("category") or "Personal").strip()
+            remind_at_raw = raw_draft.get("remind_at")
+            remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
+            if remind_at and timezone.is_naive(remind_at):
+                remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
+
+            if title and remind_at and remind_at > timezone.now():
+                allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+                if category not in allowed_categories:
+                    category = "Personal"
+                draft = {
+                    "title": title[:255],
+                    "description": str(raw_draft.get("description") or "")[:2000],
+                    "category": category,
+                    "remind_at": remind_at.isoformat(),
+                }
+            else:
+                reply = "I have the reminder details, but I still need a clear future date and time. When should I remind you?"
+        return Response({
+            "message": reply,
+            "draft": draft,
+            "requires_confirmation": bool(draft),
+        })
