@@ -346,20 +346,14 @@ export default function Home() {
       <section className="main-area">
         <header className="topbar"><div><span className="eyebrow muted">YOUR FAMILY OVERVIEW</span><h1>Hello, {user.first_name || user.username} <span className="wave">✦</span></h1></div><button className="quiet-btn" onClick={logout}>Sign out</button></header>
         <div className="content">
-          <section className="welcome-banner"><div><span className="eyebrow">A MOMENT FOR WHAT MATTERS</span><h2>Make today a little lighter.</h2><p>Keep the important things close, so you can focus on the moments in between.</p></div><div className="banner-art" aria-hidden="true"><span>✿</span><i>♡</i></div></section>
-          <section className="stats">
-            <div className="stat-card"><span className="stat-icon lavender">◷</span><div><strong>{pending}</strong><span>Upcoming reminders</span></div></div>
-            <div className="stat-card"><span className="stat-icon peach">✓</span><div><strong>{completed}</strong><span>Moments taken care of</span></div></div>
-            <div className="stat-card"><span className="stat-icon mint">♡</span><div><strong>{items.length}</strong><span>Total reminders</span></div></div>
-          </section>
-          <div className="dashboard-grid">
-            <section className="panel create-panel"><div className="panel-heading"><div><span className="eyebrow muted">{editing ? "MAKE A CHANGE" : "GET IT OUT OF YOUR HEAD"}</span><h3>{editing ? "Edit reminder" : "Create a reminder"}</h3></div><span className="sparkle">✧</span></div>
-              <section className="chat-agent" aria-label="MOMent AI chat assistant">
+          <div className="chat-workspace">
+            <section className="panel chat-main-panel">
+              <div className="chat-agent" aria-label="MOMent AI chat assistant">
                 <div className="chat-agent-heading">
-                  <div><span className="eyebrow muted">YOUR AI ASSISTANT</span><h4>Chat with MOMent AI</h4></div>
-                  <button type="button" className="chat-new-btn" onClick={startNewChat} disabled={chatBusy}>New chat</button>
+                  <div><span className="eyebrow muted">YOUR PERSONAL ASSISTANT</span><h4>MOMent AI</h4></div>
+                  <button type="button" className="chat-new-btn" onClick={startNewChat} disabled={chatBusy}>＋ New chat</button>
                 </div>
-                <div className="chat-transcript" aria-live="polite">
+                <div className="chat-transcript chat-transcript-main" aria-live="polite">
                   {chatMessages.map((item, index) => (
                     <div className={item.role === "user" ? "chat-bubble user-bubble" : "chat-bubble assistant-bubble"} key={index}>
                       <span>{item.role === "user" ? "You" : "MOMent AI"}</span>
@@ -379,31 +373,20 @@ export default function Home() {
                   </div>
                   <p className="ai-caption">Nothing is saved until you select Confirm & save.</p>
                 </div>}
-                <form className="chat-composer" onSubmit={sendChatMessage}>
-                  <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Ask to change this draft before saving…" : "Type a message…"} disabled={chatBusy} maxLength={1000} />
-                  <button type="submit" className="ai-draft-btn" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? "Thinking…" : "Send ↑"}</button>
+                <form className="chat-composer chat-composer-main" onSubmit={sendChatMessage}>
+                  <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Ask MOMent AI to change this draft…" : "Message MOMent AI…"} disabled={chatBusy} maxLength={1000} />
+                  <button type="submit" className="ai-draft-btn" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? "Thinking…" : "↑"}</button>
                 </form>
-                <p className="ai-caption">Chat helps prepare one reminder at a time. You always approve before saving.</p>
-              </section>
-              <div className="ai-draft-box">
-                <label htmlFor="ai-reminder-text">Describe it in your own words</label>
-                <textarea id="ai-reminder-text" rows="3" value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="For example: Remind me to take Amma to her appointment tomorrow at 10 AM" />
-                <button type="button" className="ai-draft-btn" onClick={draftWithAI} disabled={aiBusy || !aiText.trim()}>{aiBusy ? "Thinking..." : "✦ Create a draft with AI"}</button>
-                {aiQuestion && <p className="ai-hint" role="status">{aiQuestion}</p>}
-                <p className="ai-caption">AI prepares a draft only. You review and save it yourself.</p>
+                <p className="ai-caption">MOMent AI prepares your reminder. You review and confirm before it is saved.</p>
               </div>
-              <form onSubmit={saveReminder} className="stack-form">
-                <label>What do you need to remember?<input required maxLength="255" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Pick up the kids from school" /></label>
-                <label>A little more detail <textarea rows="2" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Add a note (optional)" /></label>
-                <div className="form-row"><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label><label>Date & time<input required type="datetime-local" min={localDateTime(new Date())} value={form.remind_at} onChange={(e) => setForm({ ...form, remind_at: e.target.value })} /></label></div>
-                {error && <p className="alert error">{error}</p>}
-                <div className="form-actions"><button className="primary-btn" disabled={busy}>{busy ? "Saving..." : editing ? "Save changes" : "Save reminder"} <span>→</span></button>{editing && <button type="button" className="quiet-btn" onClick={() => { setEditing(null); setForm(emptyForm); }}>Cancel</button>}</div>
-              </form>
             </section>
-            <section className="panel list-panel"><div className="panel-heading list-heading"><div><span className="eyebrow muted">THE THINGS THAT MATTER</span><h3>Your reminders <span className="count">{visibleItems.length}</span></h3></div><input className="search-input" aria-label="Search reminders" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-              <div className="filter-row"><button className={filter === "All" ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter("All")}>All</button>{["Family", "Kids", "Work", "Health", "Personal"].map((c) => <button key={c} className={filter === c ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter(c)}>{c}</button>)}</div>
-              <div className="reminder-list">{visibleItems.length === 0 ? <div className="empty-state"><span>♡</span><strong>Nothing on your list just yet.</strong><p>Add a reminder and give your mind a little breathing room.</p></div> : visibleItems.map((item) => <article className={item.is_completed ? "reminder completed" : "reminder"} key={item.id}><button className="check-btn" onClick={() => toggleComplete(item)} aria-label={item.is_completed ? "Mark as incomplete" : "Mark as complete"}>{item.is_completed ? "✓" : ""}</button><div className="reminder-copy"><strong>{item.title}</strong>{item.description && <p>{item.description}</p>}<div className="reminder-meta"><span>{item.category}</span><span>·</span><span>{displayDate(item.remind_at)}</span></div></div><div className="item-actions"><button onClick={() => editReminder(item)} aria-label="Edit reminder">Edit</button><button onClick={() => deleteReminder(item.id)} aria-label="Delete reminder">Delete</button></div></article>)}</div>
-            </section>
+            <aside className="panel list-panel reminders-sidebar">
+              <div className="panel-heading list-heading"><div><span className="eyebrow muted">YOUR PLANS</span><h3>Saved reminders <span className="count">{visibleItems.length}</span></h3></div></div>
+              <div className="reminder-summary"><span>{pending} upcoming</span><span>{completed} completed</span></div>
+              <input className="search-input reminder-search" aria-label="Search reminders" placeholder="Search reminders..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <div className="filter-row"><button className={filter === "All" ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter("All")}>All</button>{categories.map((c) => <button key={c} className={filter === c ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter(c)}>{c}</button>)}</div>
+              <div className="reminder-list">{visibleItems.length === 0 ? <div className="empty-state"><span>♡</span><strong>No saved reminders yet</strong><p>Ask MOMent AI to create your first reminder.</p></div> : visibleItems.map((item) => <article className={item.is_completed ? "reminder completed" : "reminder"} key={item.id}><button className="check-btn" onClick={() => toggleComplete(item)} aria-label={item.is_completed ? "Mark as incomplete" : "Mark as complete"}>{item.is_completed ? "✓" : ""}</button><div className="reminder-copy"><strong>{item.title}</strong>{item.description && <p>{item.description}</p>}<div className="reminder-meta"><span>{item.category}</span><span>·</span><span>{displayDate(item.remind_at)}</span></div></div><div className="item-actions"><button onClick={() => editReminder(item)} aria-label="Edit reminder">Edit</button><button onClick={() => deleteReminder(item.id)} aria-label="Delete reminder">Delete</button></div></article>)}</div>
+            </aside>
           </div>
           {message && <p className="toast">{message}</p>}
           <footer className="app-footer">A little more space for the moments that matter. <span>MOMent AI ✦</span></footer>
