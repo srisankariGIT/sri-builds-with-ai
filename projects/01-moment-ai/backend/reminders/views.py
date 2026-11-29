@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -13,6 +14,8 @@ from rest_framework.views import APIView
 
 from .models import Reminder
 from .serializers import ReminderSerializer
+
+logger = logging.getLogger(__name__)
 
 
 class ReminderListCreateView(generics.ListCreateAPIView):
@@ -98,7 +101,25 @@ class ParseReminderView(APIView):
             parts = result["candidates"][0]["content"]["parts"]
             content = next(part["text"] for part in parts if isinstance(part.get("text"), str))
             draft = json.loads(content)
-        except (HTTPError, URLError, TimeoutError, KeyError, IndexError, StopIteration, ValueError, json.JSONDecodeError):
+        except HTTPError as exc:
+            # Log Google's response details for debugging, but never log the API key.
+            try:
+                error_body = exc.read().decode("utf-8", errors="replace")[:1000]
+            except Exception:
+                error_body = "No response body"
+            logger.error("Gemini API returned HTTP %s: %s", exc.code, error_body)
+            return Response(
+                {"error": "I couldn't prepare that reminder right now. Please try again or use the form."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except (URLError, TimeoutError) as exc:
+            logger.error("Gemini API connection failed: %s", getattr(exc, "reason", str(exc)))
+            return Response(
+                {"error": "I couldn't prepare that reminder right now. Please try again or use the form."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except (KeyError, IndexError, StopIteration, ValueError, json.JSONDecodeError) as exc:
+            logger.exception("Gemini response could not be parsed: %s", exc)
             return Response(
                 {"error": "I couldn't prepare that reminder right now. Please try again or use the form."},
                 status=status.HTTP_502_BAD_GATEWAY,
