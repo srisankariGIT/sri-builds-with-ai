@@ -134,7 +134,7 @@ export default function Home() {
   async function sendChatMessage(event) {
     event?.preventDefault();
     const messageText = chatInput.trim();
-    if (!messageText || chatBusy || chatDraft) return;
+    if (!messageText || chatBusy) return;
     setChatBusy(true); setError(""); setMessage("");
     try {
       const history = chatMessages.slice(1).map((item) => ({
@@ -143,7 +143,17 @@ export default function Home() {
       }));
       const result = await request("/reminders/chat/", {
         method: "POST",
-        body: JSON.stringify({ message: messageText, history, last_saved_reminder_id: chatLastSavedReminderId }),
+        body: JSON.stringify({
+          message: messageText,
+          history,
+          last_saved_reminder_id: chatLastSavedReminderId,
+          pending_draft: chatDraft ? {
+            title: chatDraft.title,
+            description: chatDraft.description,
+            category: chatDraft.category,
+            remind_at: chatDraft.remind_at,
+          } : null,
+        }),
       });
       setChatMessages((current) => [
         ...current,
@@ -151,7 +161,9 @@ export default function Home() {
         { role: "assistant", content: result.message || "Let's add a little more detail." },
       ]);
       setChatInput("");
-      if (result.draft) setChatDraft({ ...result.draft, _action: result.action || "create", _targetId: result.target_reminder_id || null });
+      if (result.draft) {
+        setChatDraft({ ...result.draft, _action: result.action || "create", _targetId: result.target_reminder_id || null });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -368,8 +380,8 @@ export default function Home() {
                   <p className="ai-caption">Nothing is saved until you select Confirm & save.</p>
                 </div>}
                 <form className="chat-composer" onSubmit={sendChatMessage}>
-                  <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Save or cancel this draft to continue…" : "Type a message…"} disabled={chatBusy || !!chatDraft} maxLength={1000} />
-                  <button type="submit" className="ai-draft-btn" disabled={chatBusy || !!chatDraft || !chatInput.trim()}>{chatBusy ? "Thinking…" : "Send ↑"}</button>
+                  <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Ask to change this draft before saving…" : "Type a message…"} disabled={chatBusy} maxLength={1000} />
+                  <button type="submit" className="ai-draft-btn" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? "Thinking…" : "Send ↑"}</button>
                 </form>
                 <p className="ai-caption">Chat helps prepare one reminder at a time. You always approve before saving.</p>
               </section>
