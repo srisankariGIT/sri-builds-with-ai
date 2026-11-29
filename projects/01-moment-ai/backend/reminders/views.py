@@ -45,7 +45,7 @@ class ReminderDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class ParseReminderView(APIView):
-    """Turn a natural-language request into a draft; never save it automatically."""
+    """Use Gemini to prepare one reminder draft; never save it automatically."""
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "ai_parse"
@@ -57,7 +57,8 @@ class ParseReminderView(APIView):
         if len(text) > 1000:
             return Response({"error": "Please keep the request under 1,000 characters."}, status=status.HTTP_400_BAD_REQUEST)
 
-        api_key = os.getenv("OPENAI_API_KEY")
+        api_key = os.getenv("GEMINI_API_KEY")
+        model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
         if not api_key:
             return Response(
                 {"error": "AI drafting is not configured yet. You can still create a reminder using the form."},
@@ -65,40 +66,39 @@ class ParseReminderView(APIView):
             )
 
         now = timezone.localtime().isoformat()
+        prompt = (
+            "You prepare exactly one family reminder draft from the user's request. "
+            "The current local date and time is " + now + " in Asia/Kolkata. "
+            "Return a JSON object with these keys: title, description, category, remind_at, "
+            "needs_clarification, clarification_question. category must be one of Family, Kids, "
+            "Work, Health, Personal, Other. remind_at must be an ISO 8601 datetime with timezone "
+            "offset, or null. If there is not enough information to identify a clear future reminder "
+            "date and time, set needs_clarification to true and ask one short question. Do not invent "
+            "a date or time. If the date or time is ambiguous, ask for clarification. If the time is "
+            "in the past, ask for a future date and time. Never claim that the reminder was saved. "
+            "If the user asks for multiple reminders, ask them to submit one reminder at a time for now. "
+            "User request: " + text.strip()
+        )
         payload = {
-            "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-            "temperature": 0.1,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "Extract a family reminder from the user's text. Current local date and time is "
-                        f"{now} in Asia/Kolkata. Return JSON only with keys: title, description, category, "
-                        "remind_at, needs_clarification, clarification_question. category must be one of "
-                        "Family, Kids, Work, Health, Personal, Other. remind_at must be an ISO 8601 datetime "
-                        "with timezone offset, or null. If the user has not provided enough information to "
-                        "identify a reminder time, set needs_clarification=true and ask one short question. "
-                        "Do not invent a date or time. If the date/time is ambiguous, ask for clarification. "
-                        "If the reminder time is in the past, ask for a future date/time. Never claim the "
-                        "reminder has been saved."
-                    ),
-                },
-                {"role": "user", "content": text.strip()},
-            ],
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.1,
+                "responseMimeType": "application/json",
+            },
         }
         outbound = Request(
-            "https://api.openai.com/v1/chat/completions",
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
             method="POST",
         )
         try:
-            with urlopen(outbound, timeout=20) as response:
+            with urlopen(outbound, timeout=25) as response:
                 result = json.loads(response.read().decode("utf-8"))
-            content = result["choices"][0]["message"]["content"]
+            parts = result["candidates"][0]["content"]["parts"]
+            content = next(part["text"] for part in parts if isinstance(part.get("text"), str))
             draft = json.loads(content)
-        except (HTTPError, URLError, TimeoutError, KeyError, IndexError, ValueError, json.JSONDecodeError):
+        except (HTTPError, URLError, TimeoutError, KeyError, IndexError, StopIteration, ValueError, json.JSONDecodeError):
             return Response(
                 {"error": "I couldn't prepare that reminder right now. Please try again or use the form."},
                 status=status.HTTP_502_BAD_GATEWAY,
@@ -114,7 +114,7 @@ class ParseReminderView(APIView):
         if draft.get("needs_clarification") or not title or not remind_at:
             return Response({
                 "needs_clarification": True,
-                "question": draft.get("clarification_question") or "What date and time should I remind you?",
+                "question": str(draft.get("clarification_question") or "What date and time should I remind you?")[:300],
             })
 
         if remind_at <= timezone.now():
