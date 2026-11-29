@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -170,6 +171,7 @@ class ChatReminderView(APIView):
     def post(self, request):
         message = request.data.get("message", "")
         history = request.data.get("history", [])
+        last_saved_reminder_id = request.data.get("last_saved_reminder_id")
 
         if not isinstance(message, str) or not message.strip():
             return Response({"error": "Type a message to continue."}, status=status.HTTP_400_BAD_REQUEST)
@@ -195,6 +197,16 @@ class ChatReminderView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
+        last_saved_reminder = None
+        is_correction = False
+        if last_saved_reminder_id is not None:
+            try:
+                last_saved_reminder = Reminder.objects.filter(user=request.user, id=int(last_saved_reminder_id)).first()
+            except (TypeError, ValueError):
+                last_saved_reminder = None
+            correction_pattern = r"\b(actually|change|update| 수정|move|make it|instead|reschedule|shift|correct|change it|move it)\b"
+            is_correction = bool(last_saved_reminder and re.search(correction_pattern, message, re.IGNORECASE))
+
         now = timezone.localtime().isoformat()
         system_instruction = (
             "You are MOMent AI, a warm, concise personal and family reminder assistant. "
@@ -209,10 +221,24 @@ class ChatReminderView(APIView):
             "draft is null until all required details are clear. Once complete, draft must be an object "
             "with title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
             "If the user changes a detail, update the draft accordingly. "
+            "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
+            "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
+            "that the user did not ask to change. "
             "If the user asks for multiple reminders, politely handle one at a time. "
             "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
             "and will save it only after the user explicitly confirms."
         )
+        if is_correction:
+            system_instruction += (
+                "\\nCURRENT SAVED REMINDER TO EDIT (the user owns this reminder): "
+                + json.dumps({
+                    "title": last_saved_reminder.title,
+                    "description": last_saved_reminder.description,
+                    "category": last_saved_reminder.category,
+                    "remind_at": last_saved_reminder.remind_at.isoformat(),
+                })
+                + "\\nThis is an edit to that reminder. Return its complete updated details as draft."
+            )
         contents = safe_history + [{"role": "user", "parts": [{"text": message.strip()}]}]
         payload = {
             "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -284,4 +310,6 @@ class ChatReminderView(APIView):
             "message": reply,
             "draft": draft,
             "requires_confirmation": bool(draft),
+            "action": "update" if draft and is_correction else "create",
+            "target_reminder_id": last_saved_reminder.id if draft and is_correction else None,
         })
