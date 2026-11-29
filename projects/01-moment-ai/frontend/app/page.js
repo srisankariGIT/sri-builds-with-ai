@@ -32,6 +32,12 @@ export default function Home() {
   const [aiText, setAiText] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiQuestion, setAiQuestion] = useState("");
+  const [chatMessages, setChatMessages] = useState([
+    { role: "assistant", content: "Hi! I'm MOMent AI. Tell me what you need to remember, and I'll ask a quick follow-up if I need more details." },
+  ]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatDraft, setChatDraft] = useState(null);
 
   async function request(path, options = {}, authToken = token) {
     const response = await fetch(`${API}${path}`, {
@@ -122,6 +128,73 @@ export default function Home() {
       setMessage(authMode === "register" ? "Your account is ready. Welcome!" : "Welcome back!");
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
+  }
+
+  async function sendChatMessage(event) {
+    event?.preventDefault();
+    const messageText = chatInput.trim();
+    if (!messageText || chatBusy || chatDraft) return;
+    setChatBusy(true); setError(""); setMessage("");
+    try {
+      const history = chatMessages.slice(1).map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        content: item.content,
+      }));
+      const result = await request("/reminders/chat/", {
+        method: "POST",
+        body: JSON.stringify({ message: messageText, history }),
+      });
+      setChatMessages((current) => [
+        ...current,
+        { role: "user", content: messageText },
+        { role: "assistant", content: result.message || "Let's add a little more detail." },
+      ]);
+      setChatInput("");
+      if (result.draft) setChatDraft(result.draft);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function confirmChatDraft() {
+    if (!chatDraft || busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const payload = {
+        ...chatDraft,
+        remind_at: new Date(chatDraft.remind_at).toISOString(),
+      };
+      await request("/reminders/", { method: "POST", body: JSON.stringify(payload) });
+      setChatMessages((current) => [
+        ...current,
+        { role: "assistant", content: "Your reminder is saved. You can find it in your dashboard." },
+      ]);
+      setChatDraft(null);
+      await loadDashboard();
+      setMessage("Reminder saved.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancelChatDraft() {
+    setChatDraft(null);
+    setChatMessages((current) => [
+      ...current,
+      { role: "assistant", content: "No problem. The draft was discarded and nothing was saved. Tell me what you'd like to change." },
+    ]);
+  }
+
+  function startNewChat() {
+    setChatDraft(null);
+    setChatInput("");
+    setChatMessages([
+      { role: "assistant", content: "Hi! I'm MOMent AI. Tell me what you need to remember, and I'll ask a quick follow-up if I need more details." },
+    ]);
   }
 
   async function draftWithAI() {
@@ -263,6 +336,37 @@ export default function Home() {
           </section>
           <div className="dashboard-grid">
             <section className="panel create-panel"><div className="panel-heading"><div><span className="eyebrow muted">{editing ? "MAKE A CHANGE" : "GET IT OUT OF YOUR HEAD"}</span><h3>{editing ? "Edit reminder" : "Create a reminder"}</h3></div><span className="sparkle">✧</span></div>
+              <section className="chat-agent" aria-label="MOMent AI chat assistant">
+                <div className="chat-agent-heading">
+                  <div><span className="eyebrow muted">YOUR AI ASSISTANT</span><h4>Chat with MOMent AI</h4></div>
+                  <button type="button" className="chat-new-btn" onClick={startNewChat} disabled={chatBusy}>New chat</button>
+                </div>
+                <div className="chat-transcript" aria-live="polite">
+                  {chatMessages.map((item, index) => (
+                    <div className={item.role === "user" ? "chat-bubble user-bubble" : "chat-bubble assistant-bubble"} key={index}>
+                      <span>{item.role === "user" ? "You" : "MOMent AI"}</span>
+                      <p>{item.content}</p>
+                    </div>
+                  ))}
+                  {chatBusy && <div className="chat-typing">MOMent AI is thinking…</div>}
+                </div>
+                {chatDraft && <div className="chat-draft-card">
+                  <span className="eyebrow muted">READY FOR YOUR REVIEW</span>
+                  <strong>{chatDraft.title}</strong>
+                  {chatDraft.description && <p>{chatDraft.description}</p>}
+                  <div className="chat-draft-meta">{chatDraft.category} · {displayDate(chatDraft.remind_at)}</div>
+                  <div className="chat-draft-actions">
+                    <button type="button" className="primary-btn" onClick={confirmChatDraft} disabled={busy}>{busy ? "Saving..." : "Confirm & save"}</button>
+                    <button type="button" className="quiet-btn" onClick={cancelChatDraft} disabled={busy}>Cancel draft</button>
+                  </div>
+                  <p className="ai-caption">Nothing is saved until you select Confirm & save.</p>
+                </div>}
+                <form className="chat-composer" onSubmit={sendChatMessage}>
+                  <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Save or cancel this draft to continue…" : "Type a message…"} disabled={chatBusy || !!chatDraft} maxLength={1000} />
+                  <button type="submit" className="ai-draft-btn" disabled={chatBusy || !!chatDraft || !chatInput.trim()}>{chatBusy ? "Thinking…" : "Send ↑"}</button>
+                </form>
+                <p className="ai-caption">Chat helps prepare one reminder at a time. You always approve before saving.</p>
+              </section>
               <div className="ai-draft-box">
                 <label htmlFor="ai-reminder-text">Describe it in your own words</label>
                 <textarea id="ai-reminder-text" rows="3" value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="For example: Remind me to take Amma to her appointment tomorrow at 10 AM" />
