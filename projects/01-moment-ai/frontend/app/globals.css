@@ -83,3 +83,19 @@ body{background:var(--paper);color:var(--ink)}
 @media(max-width:1100px){.chat-workspace{grid-template-columns:minmax(0,1fr) 310px}}
 @media(max-width:800px){.chat-workspace{grid-template-columns:1fr}.chat-main-panel{min-height:620px}.chat-main-panel .chat-agent{min-height:570px}.reminders-sidebar{position:static;max-height:560px}.chat-transcript-main{min-height:300px}}
 @media(max-width:700px){.sidebar{background:#420516}.chat-main-panel{padding:15px;min-height:560px}.chat-main-panel .chat-agent{min-height:520px}.chat-transcript-main{min-height:260px;padding:14px 2px}.reminders-sidebar{max-height:500px}}
+
+/* Saved reminder edit modal */
+.edit-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(35,8,18,.52);display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px)}
+.edit-modal{width:min(100%,540px);max-height:90vh;overflow:auto;background:#fff;border:1px solid #f0dce3;border-radius:18px;padding:25px;box-shadow:0 24px 80px rgba(48,5,22,.25)}
+.edit-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+.edit-modal-heading h2{font:600 25px 'Playfair Display',serif;color:#420516;margin:7px 0 0}
+.edit-modal-close{border:0;background:#f8e9ee;color:#7d1935;border-radius:50%;width:34px;height:34px;font-size:22px;line-height:1}
+.edit-reminder-form{display:grid;gap:15px}
+.edit-reminder-form label{display:grid;gap:7px;font-size:11px;font-weight:700;color:#6b4351}
+.edit-reminder-form input,.edit-reminder-form textarea,.edit-reminder-form select{width:100%;min-width:0;border:1px solid #ead6dd;border-radius:9px;padding:11px 12px;background:#fff;color:#2d1720;outline:none;font:inherit;font-size:13px}
+.edit-reminder-form input:focus,.edit-reminder-form textarea:focus,.edit-reminder-form select:focus{border-color:#b42b51;box-shadow:0 0 0 3px #b42b5115}
+.edit-reminder-form textarea{resize:vertical}
+.edit-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.edit-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:5px}
+.edit-modal-actions .primary-btn{justify-content:center}
+@media(max-width:520px){.edit-modal{padding:19px}.edit-modal-grid{grid-template-columns:1fr}.edit-modal-actions{flex-direction:column-reverse}.edit-modal-actions button{width:100%;justify-content:center}}
