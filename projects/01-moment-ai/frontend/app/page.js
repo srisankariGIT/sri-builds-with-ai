@@ -388,6 +388,28 @@ export default function Home() {
               <div className="reminder-list">{visibleItems.length === 0 ? <div className="empty-state"><span>♡</span><strong>No saved reminders yet</strong><p>Ask MOMent AI to create your first reminder.</p></div> : visibleItems.map((item) => <article className={item.is_completed ? "reminder completed" : "reminder"} key={item.id}><button className="check-btn" onClick={() => toggleComplete(item)} aria-label={item.is_completed ? "Mark as incomplete" : "Mark as complete"}>{item.is_completed ? "✓" : ""}</button><div className="reminder-copy"><strong>{item.title}</strong>{item.description && <p>{item.description}</p>}<div className="reminder-meta"><span>{item.category}</span><span>·</span><span>{displayDate(item.remind_at)}</span></div></div><div className="item-actions"><button onClick={() => editReminder(item)} aria-label="Edit reminder">Edit</button><button onClick={() => deleteReminder(item.id)} aria-label="Delete reminder">Delete</button></div></article>)}</div>
             </aside>
           </div>
+          {editing !== null && (
+            <div className="edit-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setEditing(null); setForm(emptyForm); } }}>
+              <section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-reminder-title">
+                <div className="edit-modal-heading">
+                  <div><span className="eyebrow muted">UPDATE YOUR PLAN</span><h2 id="edit-reminder-title">Edit reminder</h2></div>
+                  <button type="button" className="edit-modal-close" onClick={() => { setEditing(null); setForm(emptyForm); }} aria-label="Close">×</button>
+                </div>
+                <form className="edit-reminder-form" onSubmit={saveReminder}>
+                  <label>Reminder title<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
+                  <label>Description<textarea rows="3" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
+                  <div className="edit-modal-grid">
+                    <label>Category<select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+                    <label>Date &amp; time<input required type="datetime-local" value={form.remind_at} onChange={(event) => setForm({ ...form, remind_at: event.target.value })} /></label>
+                  </div>
+                  <div className="edit-modal-actions">
+                    <button type="button" className="quiet-btn" onClick={() => { setEditing(null); setForm(emptyForm); }} disabled={busy}>Cancel</button>
+                    <button type="submit" className="primary-btn" disabled={busy}>{busy ? "Saving..." : "Save changes"}</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+          )}
           {message && <p className="toast">{message}</p>}
           <footer className="app-footer">A little more space for the moments that matter. <span>MOMent AI ✦</span></footer>
         </div>
