@@ -127,6 +127,14 @@ class ParseReminderView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
+        # Do not let the model invent a default time for vague phrases such as
+        # "tomorrow morning". The user must provide a clock time or duration.
+        if not has_explicit_time(text):
+            return Response({
+                "needs_clarification": True,
+                "question": "What time should I set for this reminder?",
+            })
+
         title = str(draft.get("title") or "").strip()
         category = draft.get("category") or "Personal"
         remind_at_raw = draft.get("remind_at")
