@@ -13,7 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, merge_draft
+from .agent_engine import conversation_decision, has_explicit_time, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -349,6 +349,13 @@ class ChatReminderView(APIView):
         reply = str(answer.get("reply") or "I can help with that. What date and time should I use?").strip()[:1000]
         raw_draft = answer.get("draft")
         draft = None
+        # Gemini can occasionally invent a convenient default such as 9:00 AM
+        # for phrases like "tomorrow morning". Never show a confirmable draft
+        # unless the user supplied a specific clock time or clear duration.
+        if not pending_draft and not has_explicit_time(message):
+            raw_draft = None
+            if "what time" not in reply.lower():
+                reply = "What time should I use for this reminder?"
         if isinstance(raw_draft, dict):
             # Preserve previously confirmed draft fields when Gemini returns a
             # partial update to a follow-up message.

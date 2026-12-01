@@ -4,6 +4,7 @@ from .agent_engine import (
     conversation_decision,
     detect_confirmation,
     detect_intent,
+    has_explicit_time,
     merge_draft,
     missing_draft_fields,
 )
@@ -23,6 +24,12 @@ class AgentIntentTests(SimpleTestCase):
         ):
             with self.subTest(message=message):
                 self.assertEqual(detect_intent(message), "create")
+
+    def test_explicit_time_detection_rejects_vague_morning_and_accepts_clear_times(self):
+        self.assertFalse(has_explicit_time("Remind me to call the school tomorrow morning"))
+        self.assertTrue(has_explicit_time("Remind me tomorrow at 8:00 AM"))
+        self.assertTrue(has_explicit_time("Remind me in 2 hours"))
+        self.assertTrue(has_explicit_time("Remind me at noon"))
 
     def test_unknown_or_empty_message_is_not_guessed(self):
         for message in ("", "Hello MOMent", "How is the weather?"):
