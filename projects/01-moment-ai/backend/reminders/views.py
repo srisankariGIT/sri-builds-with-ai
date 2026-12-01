@@ -229,7 +229,7 @@ class ChatReminderView(APIView):
                     f"• {item.title} — {timezone.localtime(item.remind_at).strftime('%d %b, %I:%M %p')}"
                     for item in upcoming
                 ]
-                summary = "Here are your next reminders:\\n" + "\\n".join(lines)
+                summary = "Here are your next reminders:\n" + "\n".join(lines)
             return Response({
                 "message": summary,
                 "draft": None,
