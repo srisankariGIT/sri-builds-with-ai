@@ -162,6 +162,29 @@ class ReminderApiTests(APITestCase):
         self.assertIn("time", response.data["question"])
         self.assertEqual(Reminder.objects.count(), 0)
 
+
+    @patch("reminders.views.urlopen")
+    def test_ai_parse_does_not_accept_model_default_time_for_vague_morning_request(self, mocked_urlopen):
+        mocked_urlopen.return_value = gemini_response({
+            "title": "Call the school",
+            "description": "",
+            "category": "Kids",
+            "remind_at": (timezone.now() + timedelta(days=1)).replace(hour=9, minute=0).isoformat(),
+            "needs_clarification": False,
+            "clarification_question": "",
+        })
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            response = self.client.post(
+                "/api/reminders/parse/",
+                {"text": "Remind me to call the school tomorrow morning"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["needs_clarification"])
+        self.assertIsNone(response.data.get("draft"))
+        self.assertIn("time", response.data["question"].lower())
+        self.assertEqual(Reminder.objects.count(), 0)
+
     def test_chat_requires_gemini_configuration_and_does_not_save(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
             response = self.client.post(
