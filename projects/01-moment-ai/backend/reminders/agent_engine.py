@@ -45,7 +45,7 @@ def has_explicit_time(message):
         text,
     )
     twenty_four_hour_time = re.search(r"\b(?:[01]?\\d|2[0-3]):[0-5]\\d\\b", text)
-    named_time = re.search(r"\b(noon|midnight)\\b", text)
+    named_time = re.search(r"\b(noon|midnight)\b", text)
     relative_duration = re.search(r"\bin\\s+\\d+\\s+(minutes?|hours?)\\b", text)
     return bool(clock_time or twenty_four_hour_time or named_time or relative_duration)
 
