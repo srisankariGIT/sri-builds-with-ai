@@ -224,6 +224,30 @@ class ReminderApiTests(APITestCase):
         self.assertFalse(response.data["requires_confirmation"])
         self.assertEqual(Reminder.objects.count(), 0)
 
+
+    @patch("reminders.views.urlopen")
+    def test_chat_does_not_show_model_default_time_for_vague_morning_request(self, mocked_urlopen):
+        mocked_urlopen.return_value = gemini_response({
+            "reply": "What time tomorrow morning would you like me to remind you?",
+            "draft": {
+                "title": "Call the school",
+                "description": "",
+                "category": "Kids",
+                "remind_at": (timezone.now() + timedelta(days=1)).replace(hour=9, minute=0).isoformat(),
+            },
+        })
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            response = self.client.post(
+                "/api/reminders/chat/",
+                {"message": "Remind me to call the school tomorrow morning"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data["draft"])
+        self.assertFalse(response.data["requires_confirmation"])
+        self.assertIn("what time", response.data["message"].lower())
+        self.assertEqual(Reminder.objects.count(), 0)
+
     def test_chat_rejects_invalid_history(self):
         response = self.client.post(
             "/api/reminders/chat/",
