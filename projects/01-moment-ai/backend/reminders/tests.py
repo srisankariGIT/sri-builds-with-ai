@@ -235,3 +235,61 @@ class ReminderApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Reminder.objects.count(), 0)
+
+
+    def test_chat_lists_only_the_signed_in_users_upcoming_reminders_without_gemini(self):
+        own = Reminder.objects.create(
+            user=self.user, title="School pickup", category="Kids",
+            remind_at=timezone.now() + timedelta(days=1),
+        )
+        Reminder.objects.create(
+            user=self.other, title="Private reminder", category="Personal",
+            remind_at=timezone.now() + timedelta(days=1),
+        )
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            response = self.client.post(
+                "/api/reminders/chat/", {"message": "Show my reminders"}, format="json"
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn(own.title, response.data["message"])
+        self.assertNotIn("Private reminder", response.data["message"])
+        self.assertEqual(response.data["action"], "list")
+        self.assertEqual(Reminder.objects.count(), 2)
+
+    def test_chat_explicit_confirmation_returns_pending_draft_but_does_not_save(self):
+        pending = {
+            "title": "Buy groceries",
+            "description": "",
+            "category": "Family",
+            "remind_at": (timezone.now() + timedelta(days=1)).isoformat(),
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            response = self.client.post(
+                "/api/reminders/chat/",
+                {"message": "Yes", "pending_draft": pending},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["action"], "confirm_pending")
+        self.assertEqual(response.data["draft"]["title"], pending["title"])
+        self.assertTrue(response.data["requires_confirmation"])
+        self.assertEqual(Reminder.objects.count(), 0)
+
+    def test_chat_explicit_cancellation_discards_pending_draft_without_gemini(self):
+        pending = {
+            "title": "Buy groceries",
+            "description": "",
+            "category": "Family",
+            "remind_at": (timezone.now() + timedelta(days=1)).isoformat(),
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            response = self.client.post(
+                "/api/reminders/chat/",
+                {"message": "Cancel", "pending_draft": pending},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["action"], "cancel")
+        self.assertIsNone(response.data["draft"])
+        self.assertFalse(response.data["requires_confirmation"])
+        self.assertEqual(Reminder.objects.count(), 0)

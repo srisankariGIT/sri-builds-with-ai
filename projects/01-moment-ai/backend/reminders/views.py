@@ -13,6 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .agent_engine import conversation_decision, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -201,6 +202,50 @@ class ChatReminderView(APIView):
                 return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
             safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
 
+        # Route clear intents and explicit draft decisions before calling Gemini.
+        decision = conversation_decision(message, pending_draft)
+        if decision["decision"] == "confirm_pending":
+            return Response({
+                "message": "Your reminder draft is ready. Please select Confirm & save below when you are happy with the details.",
+                "draft": pending_draft,
+                "requires_confirmation": True,
+                "action": "confirm_pending",
+                "target_reminder_id": None,
+            })
+        if decision["decision"] == "cancel_pending":
+            return Response({
+                "message": "No problem. I've discarded this draft. Nothing was saved.",
+                "draft": None,
+                "requires_confirmation": False,
+                "action": "cancel",
+                "target_reminder_id": None,
+            })
+        if decision["decision"] == "list_reminders":
+            upcoming = Reminder.objects.filter(user=request.user, is_completed=False).order_by("remind_at")[:5]
+            if not upcoming:
+                summary = "You don't have any upcoming reminders yet."
+            else:
+                lines = [
+                    f"• {item.title} — {timezone.localtime(item.remind_at).strftime('%d %b, %I:%M %p')}"
+                    for item in upcoming
+                ]
+                summary = "Here are your next reminders:\n" + "\n".join(lines)
+            return Response({
+                "message": summary,
+                "draft": None,
+                "requires_confirmation": False,
+                "action": "list",
+                "target_reminder_id": None,
+            })
+        if decision["decision"] == "clarify_intent":
+            return Response({
+                "message": "I can help create a reminder or show your upcoming reminders. What would you like to do?",
+                "draft": None,
+                "requires_confirmation": False,
+                "action": "clarify",
+                "target_reminder_id": None,
+            })
+
         api_key = os.getenv("GEMINI_API_KEY")
         model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
         if not api_key:
@@ -305,9 +350,12 @@ class ChatReminderView(APIView):
         raw_draft = answer.get("draft")
         draft = None
         if isinstance(raw_draft, dict):
-            title = str(raw_draft.get("title") or "").strip()
-            category = str(raw_draft.get("category") or "Personal").strip()
-            remind_at_raw = raw_draft.get("remind_at")
+            # Preserve previously confirmed draft fields when Gemini returns a
+            # partial update to a follow-up message.
+            candidate = merge_draft(pending_draft, raw_draft) if pending_draft else raw_draft
+            title = str(candidate.get("title") or "").strip()
+            category = str(candidate.get("category") or "Personal").strip()
+            remind_at_raw = candidate.get("remind_at")
             remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
             if remind_at and timezone.is_naive(remind_at):
                 remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
@@ -318,7 +366,7 @@ class ChatReminderView(APIView):
                     category = "Personal"
                 draft = {
                     "title": title[:255],
-                    "description": str(raw_draft.get("description") or "")[:2000],
+                    "description": str(candidate.get("description") or "")[:2000],
                     "category": category,
                     "remind_at": remind_at.isoformat(),
                 }
