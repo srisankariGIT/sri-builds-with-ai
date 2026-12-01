@@ -161,7 +161,9 @@ export default function Home() {
         { role: "assistant", content: result.message || "Let's add a little more detail." },
       ]);
       setChatInput("");
-      if (result.draft) {
+      if (result.action === "cancel") {
+        setChatDraft(null);
+      } else if (result.draft) {
         setChatDraft({ ...result.draft, _action: result.action || "create", _targetId: result.target_reminder_id || null });
       }
     } catch (err) {
