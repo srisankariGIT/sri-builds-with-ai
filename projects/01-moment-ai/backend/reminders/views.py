@@ -81,7 +81,7 @@ class ParseReminderView(APIView):
             "date and time, set needs_clarification to true and ask one short question. Do not invent "
             "a date or time. If the date or time is ambiguous, ask for clarification. If the time is "
             "in the past, ask for a future date and time. Never claim that the reminder was saved. "
-            "If the user asks for multiple reminders, ask them to submit one reminder at a time for now. "
+            "If the user asks for multiple distinct reminders in one message, do not choose one yourself and do not silently drop any. Ask which reminder they want to create first, and keep draft null until they choose. Handle only that one reminder in the current request. "
             "User request: " + text.strip()
         )
         payload = {
@@ -289,7 +289,7 @@ class ChatReminderView(APIView):
             "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
             "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
             "that the user did not ask to change. "
-            "If the user asks for multiple reminders, politely handle one at a time. "
+            "If the user asks for multiple distinct reminders in one message, do not choose one yourself and do not silently drop any. Ask which reminder they want to create first, and return draft as null until they choose. Handle only that one reminder in the current request. "
             "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
             "and will save it only after the user explicitly confirms."
         )
