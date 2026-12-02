@@ -13,7 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, has_explicit_time, merge_draft
+from .agent_engine import conversation_decision, has_explicit_time, is_new_reminder_request, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -81,7 +81,7 @@ class ParseReminderView(APIView):
             "date and time, set needs_clarification to true and ask one short question. Do not invent "
             "a date or time. If the date or time is ambiguous, ask for clarification. If the time is "
             "in the past, ask for a future date and time. Never claim that the reminder was saved. "
-            "If the user asks for multiple reminders, ask them to submit one reminder at a time for now. "
+            "If the user asks for multiple distinct reminders in one message, do not choose one yourself and do not silently drop any. Ask which reminder they want to create first, and keep draft null until they choose. Handle only that one reminder in the current request. "
             "User request: " + text.strip()
         )
         payload = {
@@ -210,6 +210,20 @@ class ChatReminderView(APIView):
                 return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
             safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
 
+        # Do not let a request for another reminder overwrite an unfinished draft.
+        # The user must confirm or cancel the current draft before starting the next one.
+        if pending_draft and is_new_reminder_request(message):
+            return Response({
+                "message": (
+                    "I have an unfinished reminder draft. Please confirm & save it or "
+                    "cancel it before we start another reminder. Your current draft is unchanged."
+                ),
+                "draft": pending_draft,
+                "requires_confirmation": True,
+                "action": "finish_pending_first",
+                "target_reminder_id": None,
+            })
+
         # Route clear intents and explicit draft decisions before calling Gemini.
         decision = conversation_decision(message, pending_draft)
         if decision["decision"] == "confirm_pending":
@@ -289,7 +303,7 @@ class ChatReminderView(APIView):
             "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
             "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
             "that the user did not ask to change. "
-            "If the user asks for multiple reminders, politely handle one at a time. "
+            "If the user asks for multiple distinct reminders in one message, do not choose one yourself and do not silently drop any. Ask which reminder they want to create first, and return draft as null until they choose. Handle only that one reminder in the current request. "
             "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
             "and will save it only after the user explicitly confirms."
         )

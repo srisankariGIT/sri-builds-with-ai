@@ -17,8 +17,19 @@ CREATE_PATTERNS = (
     r"\b(remind me|reminder|schedule|don't forget|do not forget)\b",
     r"\bremember to\b",
 )
-CONFIRM_PATTERNS = (r"\b(yes|confirm|save it|save this|go ahead|that's right|correct)\b",)
-CANCEL_PATTERNS = (r"\b(no|cancel|discard|don't save|do not save|forget it)\b",)
+NEW_REMINDER_PATTERNS = (
+    r"\b(?:another|one more|a second|next)\s+reminder\b",
+    r"\badd\s+(?:another|one more)\b",
+    r"\balso\s+remind me\b",
+    r"\bremind me\s+also\b",
+)
+
+
+def is_new_reminder_request(message):
+    """Detect an explicit request to start an additional reminder."""
+    text = _normalise(message)
+    return bool(text and any(re.search(pattern, text) for pattern in NEW_REMINDER_PATTERNS))
+
 
 
 def _normalise(message):

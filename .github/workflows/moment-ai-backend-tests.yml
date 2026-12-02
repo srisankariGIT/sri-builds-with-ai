@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/moment-ai-live-launch
+      - feature/moment-ai-advanced-agent
     paths:
       - "projects/01-moment-ai/backend/**"
       - ".github/workflows/moment-ai-backend-tests.yml"
