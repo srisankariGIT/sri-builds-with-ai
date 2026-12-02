@@ -340,3 +340,28 @@ class ReminderApiTests(APITestCase):
         self.assertIsNone(response.data["draft"])
         self.assertFalse(response.data["requires_confirmation"])
         self.assertEqual(Reminder.objects.count(), 0)
+
+
+    def test_chat_does_not_overwrite_pending_draft_when_user_requests_another_reminder(self):
+        pending = {
+            "title": "Buy groceries",
+            "description": "",
+            "category": "Family",
+            "remind_at": (timezone.now() + timedelta(days=1)).isoformat(),
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            with patch("reminders.views.urlopen") as mocked_urlopen:
+                response = self.client.post(
+                    "/api/reminders/chat/",
+                    {
+                        "message": "Also remind me to pay the electricity bill tomorrow at 7 PM",
+                        "pending_draft": pending,
+                    },
+                    format="json",
+                )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["action"], "finish_pending_first")
+        self.assertEqual(response.data["draft"]["title"], pending["title"])
+        self.assertTrue(response.data["requires_confirmation"])
+        mocked_urlopen.assert_not_called()
+        self.assertEqual(Reminder.objects.count(), 0)
