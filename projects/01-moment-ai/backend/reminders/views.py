@@ -13,7 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, has_explicit_time, merge_draft
+from .agent_engine import conversation_decision, has_explicit_time, is_new_reminder_request, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -209,6 +209,20 @@ class ChatReminderView(APIView):
             if not isinstance(content, str) or not content.strip() or len(content) > 1000:
                 return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
             safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
+
+        # Do not let a request for another reminder overwrite an unfinished draft.
+        # The user must confirm or cancel the current draft before starting the next one.
+        if pending_draft and is_new_reminder_request(message):
+            return Response({
+                "message": (
+                    "I have an unfinished reminder draft. Please confirm & save it or "
+                    "cancel it before we start another reminder. Your current draft is unchanged."
+                ),
+                "draft": pending_draft,
+                "requires_confirmation": True,
+                "action": "finish_pending_first",
+                "target_reminder_id": None,
+            })
 
         # Route clear intents and explicit draft decisions before calling Gemini.
         decision = conversation_decision(message, pending_draft)
