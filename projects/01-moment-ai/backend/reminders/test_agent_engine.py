@@ -5,6 +5,7 @@ from .agent_engine import (
     detect_confirmation,
     detect_intent,
     has_explicit_time,
+    is_new_reminder_request,
     merge_draft,
     missing_draft_fields,
 )
@@ -35,6 +36,18 @@ class AgentIntentTests(SimpleTestCase):
         for message in ("", "Hello MOMent", "How is the weather?"):
             with self.subTest(message=message):
                 self.assertEqual(detect_intent(message), "unknown")
+
+    def test_detects_explicit_additional_reminder_requests(self):
+        for message in (
+            "Also remind me to pay the electricity bill",
+            "Add another reminder for school pickup",
+            "I need one more reminder",
+        ):
+            with self.subTest(message=message):
+                self.assertTrue(is_new_reminder_request(message))
+
+    def test_does_not_mistake_an_ordinary_draft_edit_for_a_new_reminder(self):
+        self.assertFalse(is_new_reminder_request("Change the grocery reminder to 7 PM"))
 
 
 class AgentClarificationAndConfirmationTests(SimpleTestCase):
