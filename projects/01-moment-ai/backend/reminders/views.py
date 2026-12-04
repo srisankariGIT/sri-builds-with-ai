@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, merge_draft
+from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, is_new_reminder_request, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -266,12 +266,24 @@ class ChatReminderView(APIView):
                 return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
             safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
 
+        # Do not replace unfinished drafts with a new request; finish the current batch first.
+        if pending_drafts and is_new_reminder_request(message):
+            return Response({
+                "message": "I have pending reminder drafts. Please confirm and save them or cancel the batch before starting another request.",
+                "drafts": pending_drafts,
+                "draft": pending_drafts[0] if len(pending_drafts) == 1 else None,
+                "requires_confirmation": True,
+                "action": "finish_pending_first",
+                "target_reminder_id": None,
+            })
+
         # Route confirmation/cancellation for the entire pending batch before calling Gemini.
         decision = conversation_decision(message, pending_drafts=pending_drafts)
         if decision["decision"] == "confirm_pending":
             return Response({
                 "message": f"I have {len(pending_drafts)} reminder draft(s) ready. Review them and select Confirm & save.",
                 "drafts": pending_drafts,
+                "draft": pending_drafts[0] if len(pending_drafts) == 1 else None,
                 "requires_confirmation": True,
                 "action": "confirm_pending",
                 "target_reminder_id": None,
@@ -280,6 +292,7 @@ class ChatReminderView(APIView):
             return Response({
                 "message": "No problem. I've discarded all pending drafts. Nothing was saved.",
                 "drafts": [],
+                "draft": None,
                 "requires_confirmation": False,
                 "action": "cancel",
                 "target_reminder_id": None,
@@ -297,6 +310,7 @@ class ChatReminderView(APIView):
             return Response({
                 "message": summary,
                 "drafts": [],
+                "draft": None,
                 "requires_confirmation": False,
                 "action": "list",
                 "target_reminder_id": None,
@@ -305,6 +319,7 @@ class ChatReminderView(APIView):
             return Response({
                 "message": "I can help create a reminder or show your upcoming reminders. What would you like to do?",
                 "drafts": [],
+                "draft": None,
                 "requires_confirmation": False,
                 "action": "clarify",
                 "target_reminder_id": None,
@@ -462,6 +477,7 @@ class ChatReminderView(APIView):
         return Response({
             "message": reply,
             "drafts": drafts,
+            "draft": drafts[0] if len(drafts) == 1 else None,
             "requires_confirmation": bool(drafts),
             "action": "update" if drafts and is_correction else "create",
             "target_reminder_id": last_saved_reminder.id if drafts and is_correction else None,
