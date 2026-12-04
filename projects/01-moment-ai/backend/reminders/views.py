@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, is_new_reminder_request, merge_draft
+from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -331,23 +331,25 @@ class ChatReminderView(APIView):
         now = timezone.localtime().isoformat()
         system_instruction = (
             "You are MOMent AI, a warm, concise personal and family reminder assistant. "
-            Your task is to help the signed-in user prepare one or more reminders through conversation. "
+            "Your task is to help the signed-in user prepare one or more reminders through conversation. "
             "Current local date and time: " + now + " (Asia/Kolkata). "
             "Ask only one short follow-up question when an essential detail is missing. "
             "Do not invent dates or times. Resolve relative dates using the supplied current local time. "
             "A reminder needs a clear title and a future date and time. "
             "Allowed categories: Family, Kids, Work, Health, Personal, Other. "
-            Return ONLY a JSON object with keys: reply, drafts. "
+            "Return ONLY a JSON object with keys: reply, drafts. "
             "reply is the short natural-language response to show in chat. "
-            drafts is an array of reminder objects; return an empty array until the request is clear. "
-            Each item has title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
+            "drafts is an array of reminder objects; return an empty array until the request is clear. "
+            "Each item has title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
             "If the user changes a detail, update the draft accordingly. "
             "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
             "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
             "that the user did not ask to change. "
-            For multiple reminders, include every distinct reminder in drafts; never silently drop any. If any item lacks a clear title, date, or explicit time, ask one concise clarification and return no confirmable drafts until all items are complete. Do not invent dates or times. "
-            "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
-            "and will save it only after the user explicitly confirms."
+            "For multiple reminders, include every distinct reminder in drafts; never silently drop any. "
+            "If any item lacks a clear title, date, or explicit time, ask one concise clarification and return "
+            "no confirmable drafts until all items are complete. Do not invent dates or times. "
+            "Never claim a reminder is saved or scheduled. The app will show the drafts for user review "
+            "and will save them only after the user explicitly confirms."
         )
         if is_correction:
             system_instruction += (
