@@ -443,3 +443,26 @@ class ReminderApiTests(APITestCase):
             (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
         )
         self.assertEqual(Reminder.objects.count(), 0)
+
+
+    @patch("reminders.views.urlopen")
+    def test_chat_prepares_multiple_reviewable_drafts_without_saving(self, mocked_urlopen):
+        tomorrow = timezone.now() + timedelta(days=1)
+        mocked_urlopen.return_value = gemini_response({
+            "reply": "I prepared all three reminders. Please review them.",
+            "drafts": [
+                {"title": "Prepare breakfast", "description": "", "category": "Family", "remind_at": tomorrow.replace(hour=7, minute=0).isoformat()},
+                {"title": "Pack lunch", "description": "", "category": "Kids", "remind_at": tomorrow.replace(hour=8, minute=0).isoformat()},
+                {"title": "Parent meeting", "description": "", "category": "Kids", "remind_at": tomorrow.replace(hour=16, minute=0).isoformat()},
+            ],
+        })
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            response = self.client.post(
+                "/api/reminders/chat/",
+                {"message": "Tomorrow remind me breakfast at 7 AM, pack lunch at 8 AM, parent meeting at 4 PM"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["drafts"]), 3)
+        self.assertTrue(response.data["requires_confirmation"])
+        self.assertEqual(Reminder.objects.filter(user=self.user).count(), 0)
