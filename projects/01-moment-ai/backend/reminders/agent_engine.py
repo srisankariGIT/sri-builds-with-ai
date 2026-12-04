@@ -121,23 +121,26 @@ def missing_draft_fields(draft):
     return missing
 
 
-def conversation_decision(message, pending_draft=None):
-    """Return a safe next-step label; never saves or confirms a draft implicitly."""
-    if pending_draft:
+def conversation_decision(message, pending_draft=None, pending_drafts=None):
+    """Choose the next safe conversation step; never writes to the database."""
+    drafts = pending_drafts if isinstance(pending_drafts, list) else None
+    if drafts is None and pending_draft:
+        drafts = [pending_draft]
+    if drafts:
         confirmation = detect_confirmation(message)
         if confirmation == "confirm":
-            return {"decision": "confirm_pending", "draft": pending_draft}
+            return {"decision": "confirm_pending", "drafts": drafts}
         if confirmation == "cancel":
-            return {"decision": "cancel_pending", "draft": None}
+            return {"decision": "cancel_pending", "drafts": []}
         return {
             "decision": "refine_pending",
-            "draft": merge_draft(pending_draft, {}),
-            "needs_clarification": bool(missing_draft_fields(pending_draft)),
+            "drafts": drafts,
+            "needs_clarification": any(missing_draft_fields(item) for item in drafts),
         }
 
     intent = detect_intent(message)
     if intent == "create":
-        return {"decision": "prepare_draft", "draft": None}
+        return {"decision": "prepare_draft", "drafts": []}
     if intent == "list":
-        return {"decision": "list_reminders", "draft": None}
-    return {"decision": "clarify_intent", "draft": None}
+        return {"decision": "list_reminders", "drafts": []}
+    return {"decision": "clarify_intent", "drafts": []}
