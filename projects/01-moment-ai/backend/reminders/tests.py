@@ -365,3 +365,81 @@ class ReminderApiTests(APITestCase):
         self.assertTrue(response.data["requires_confirmation"])
         mocked_urlopen.assert_not_called()
         self.assertEqual(Reminder.objects.count(), 0)
+
+
+    def test_confirm_batch_saves_all_valid_drafts_for_authenticated_user(self):
+        drafts = [
+            {
+                "title": "Prepare breakfast",
+                "description": "",
+                "category": "Family",
+                "remind_at": (timezone.now() + timedelta(days=1)).replace(hour=7, minute=0).isoformat(),
+            },
+            {
+                "title": "Pack lunch",
+                "description": "",
+                "category": "Kids",
+                "remind_at": (timezone.now() + timedelta(days=1)).replace(hour=8, minute=0).isoformat(),
+            },
+        ]
+        response = self.client.post(
+            "/api/reminders/confirm-batch/", {"drafts": drafts}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(response.data), 2)
+        self.assertEqual(
+            list(Reminder.objects.filter(user=self.user).values_list("title", flat=True)),
+            ["Prepare breakfast", "Pack lunch"],
+        )
+        self.assertEqual(Reminder.objects.filter(user=self.other).count(), 0)
+
+    def test_confirm_batch_is_atomic_when_one_draft_is_invalid(self):
+        drafts = [
+            {
+                "title": "Prepare breakfast",
+                "description": "",
+                "category": "Family",
+                "remind_at": (timezone.now() + timedelta(days=1)).isoformat(),
+            },
+            {
+                "title": "Invalid past reminder",
+                "description": "",
+                "category": "Kids",
+                "remind_at": (timezone.now() - timedelta(days=1)).isoformat(),
+            },
+        ]
+        response = self.client.post(
+            "/api/reminders/confirm-batch/", {"drafts": drafts}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Reminder.objects.filter(user=self.user).count(), 0)
+
+    def test_confirm_batch_rejects_empty_or_oversized_batch(self):
+        empty = self.client.post(
+            "/api/reminders/confirm-batch/", {"drafts": []}, format="json"
+        )
+        oversized = self.client.post(
+            "/api/reminders/confirm-batch/",
+            {"drafts": [{"title": f"Task {i}", "remind_at": (timezone.now() + timedelta(days=1)).isoformat()} for i in range(11)]},
+            format="json",
+        )
+        self.assertEqual(empty.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(oversized.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Reminder.objects.count(), 0)
+
+    def test_confirm_batch_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.post(
+            "/api/reminders/confirm-batch/",
+            {"drafts": [{
+                "title": "Prepare breakfast",
+                "category": "Family",
+                "remind_at": (timezone.now() + timedelta(days=1)).isoformat(),
+            }]},
+            format="json",
+        )
+        self.assertIn(
+            response.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+        self.assertEqual(Reminder.objects.count(), 0)
