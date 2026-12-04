@@ -4,6 +4,7 @@ from .agent_engine import (
     conversation_decision,
     detect_confirmation,
     detect_intent,
+    explicit_time_count,
     has_explicit_time,
     is_new_reminder_request,
     merge_draft,
@@ -31,6 +32,7 @@ class AgentIntentTests(SimpleTestCase):
         self.assertTrue(has_explicit_time("Remind me tomorrow at 8:00 AM"))
         self.assertTrue(has_explicit_time("Remind me in 2 hours"))
         self.assertTrue(has_explicit_time("Remind me at noon"))
+        self.assertEqual(explicit_time_count("Breakfast at 7 AM, lunch at 12 PM, pickup at 4 PM"), 3)
 
     def test_unknown_or_empty_message_is_not_guessed(self):
         for message in ("", "Hello MOMent", "How is the weather?"):
@@ -95,3 +97,21 @@ class AgentClarificationAndConfirmationTests(SimpleTestCase):
             conversation_decision("Remind me to call school")["decision"],
             "prepare_draft",
         )
+
+
+    def test_confirmation_and_cancellation_work_for_multiple_pending_drafts(self):
+        drafts = [
+            self.draft,
+            {
+                "title": "Pack lunch",
+                "description": "",
+                "category": "Kids",
+                "remind_at": "2026-12-02T08:00:00+05:30",
+            },
+        ]
+        confirmed = conversation_decision("Yes", pending_drafts=drafts)
+        self.assertEqual(confirmed["decision"], "confirm_pending")
+        self.assertEqual(confirmed["drafts"], drafts)
+        cancelled = conversation_decision("Cancel", pending_drafts=drafts)
+        self.assertEqual(cancelled["decision"], "cancel_pending")
+        self.assertEqual(cancelled["drafts"], [])
