@@ -39,6 +39,8 @@ export default function Home() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chatDrafts, setChatDrafts] = useState([]);
   const [chatLastSavedReminderId, setChatLastSavedReminderId] = useState(null);
+  const [chatHydrated, setChatHydrated] = useState(false);
+  const chatStorageKey = user?.id ? `moment_chat_${user.id}` : null;
 
   async function request(path, options = {}, authToken = token) {
     const response = await fetch(`${API}${path}`, {
@@ -105,6 +107,37 @@ export default function Home() {
       setAuthChecking(false);
     }
   }, []);
+
+  // Keep a private, account-scoped chat snapshot in this browser so a refresh
+  // does not discard the conversation or an unconfirmed draft batch.
+  useEffect(() => {
+    if (!chatStorageKey) {
+      setChatHydrated(false);
+      return;
+    }
+    setChatHydrated(false);
+    try {
+      const savedChat = window.localStorage.getItem(chatStorageKey);
+      if (savedChat) {
+        const parsed = JSON.parse(savedChat);
+        if (Array.isArray(parsed.messages)) setChatMessages(parsed.messages.slice(-24));
+        if (Array.isArray(parsed.drafts)) setChatDrafts(parsed.drafts.slice(0, 10));
+        setChatLastSavedReminderId(parsed.lastSavedReminderId || null);
+      }
+    } catch {
+      window.localStorage.removeItem(chatStorageKey);
+    }
+    setChatHydrated(true);
+  }, [chatStorageKey]);
+
+  useEffect(() => {
+    if (!chatStorageKey || !chatHydrated) return;
+    window.localStorage.setItem(chatStorageKey, JSON.stringify({
+      messages: chatMessages.slice(-24),
+      drafts: chatDrafts,
+      lastSavedReminderId: chatLastSavedReminderId,
+    }));
+  }, [chatStorageKey, chatHydrated, chatMessages, chatDrafts, chatLastSavedReminderId]);
 
   const visibleItems = useMemo(() => items.filter((item) => {
     const matchesCategory = filter === "All" || item.category === filter;
@@ -281,6 +314,8 @@ export default function Home() {
   function logout() {
     window.localStorage.removeItem("moment_access");
     window.localStorage.removeItem("moment_refresh");
+    if (chatStorageKey) window.localStorage.removeItem(chatStorageKey);
+    setChatHydrated(false);
     setToken(""); setUser(null); setItems([]); setForm(emptyForm); setEditing(null);
   }
 
