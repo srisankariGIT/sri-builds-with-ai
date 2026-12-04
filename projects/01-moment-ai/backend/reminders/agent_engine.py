@@ -48,17 +48,22 @@ def detect_intent(message):
     return "unknown"
 
 
-def has_explicit_time(message):
-    """Return True only when the user supplied a clock time or clear duration."""
+def explicit_time_count(message):
+    """Count user-supplied clock times/durations to prevent inferred batch times."""
     text = _normalise(message)
-    clock_time = re.search(
+    clock_times = re.findall(
         r"\b(?:at\s*)?(?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)\b",
         text,
     )
-    twenty_four_hour_time = re.search(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", text)
-    named_time = re.search(r"\b(noon|midnight)\b", text)
-    relative_duration = re.search(r"\bin\s+\d+\s+(minutes?|hours?)\b", text)
-    return bool(clock_time or twenty_four_hour_time or named_time or relative_duration)
+    twenty_four_hour_times = re.findall(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", text)
+    named_times = re.findall(r"\b(noon|midnight)\b", text)
+    relative_durations = re.findall(r"\bin\s+\d+\s+(?:minutes?|hours?)\b", text)
+    return len(clock_times) + len(twenty_four_hour_times) + len(named_times) + len(relative_durations)
+
+
+def has_explicit_time(message):
+    """Return True only when the user supplied a clock time or clear duration."""
+    return explicit_time_count(message) > 0
 
 
 CONFIRM_PATTERNS = (
