@@ -61,6 +61,29 @@ def has_explicit_time(message):
     return bool(clock_time or twenty_four_hour_time or named_time or relative_duration)
 
 
+CONFIRM_PATTERNS = (
+    r"yes",
+    r"yes please",
+    r"confirm",
+    r"confirm and save",
+    r"save it",
+    r"go ahead",
+    r"looks good",
+    r"that's correct",
+    r"that is correct",
+)
+
+CANCEL_PATTERNS = (
+    r"no",
+    r"no thanks",
+    r"cancel",
+    r"cancel it",
+    r"discard",
+    r"discard it",
+    r"stop",
+)
+
+
 def detect_confirmation(message):
     """Classify an explicit confirmation/cancellation; ambiguous text stays pending."""
     text = _normalise(message)
