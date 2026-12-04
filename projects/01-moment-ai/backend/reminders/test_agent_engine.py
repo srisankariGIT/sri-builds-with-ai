@@ -86,11 +86,11 @@ class AgentClarificationAndConfirmationTests(SimpleTestCase):
     def test_pending_draft_is_not_saved_by_decision_engine(self):
         result = conversation_decision("Yes", self.draft)
         self.assertEqual(result["decision"], "confirm_pending")
-        self.assertEqual(result["draft"], self.draft)
+        self.assertEqual(result["drafts"], [self.draft])
 
     def test_pending_draft_can_be_cancelled(self):
         result = conversation_decision("Cancel", self.draft)
-        self.assertEqual(result, {"decision": "cancel_pending", "draft": None})
+        self.assertEqual(result, {"decision": "cancel_pending", "drafts": []})
 
     def test_no_pending_draft_routes_create_request(self):
         self.assertEqual(
