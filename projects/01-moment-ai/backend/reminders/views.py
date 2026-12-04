@@ -424,6 +424,9 @@ class ChatReminderView(APIView):
 
         if isinstance(raw_drafts, list):
             candidates = raw_drafts[:10]
+            if pending_drafts and len(candidates) != len(pending_drafts):
+                candidates = []
+                reply = "I couldn't safely match the update to every pending reminder. Please restate the full reminder list so I can preserve each item."
             if not pending_drafts and explicit_time_count(message) < len(candidates):
                 candidates = []
                 reply = "Please provide a specific time for each reminder so I don't guess any of them."
