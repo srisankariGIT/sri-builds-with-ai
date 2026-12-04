@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, has_explicit_time, is_new_reminder_request, merge_draft
+from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, is_new_reminder_request, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -424,6 +424,9 @@ class ChatReminderView(APIView):
 
         if isinstance(raw_drafts, list):
             candidates = raw_drafts[:10]
+            if not pending_drafts and explicit_time_count(message) < len(candidates):
+                candidates = []
+                reply = "Please provide a specific time for each reminder so I don't guess any of them."
             if pending_drafts and len(candidates) == 1:
                 candidates = [merge_draft(pending_drafts[0], candidates[0])]
             allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
