@@ -192,9 +192,18 @@ export default function Home() {
       if (result.action === "cancel") {
         setChatDrafts([]);
       } else if (Array.isArray(result.drafts)) {
-        setChatDrafts(result.drafts);
+        const drafts = result.drafts.map((draft) => ({
+          ...draft,
+          _action: result.action === "update" ? "update" : "create",
+          _targetId: result.action === "update" ? result.target_reminder_id || null : null,
+        }));
+        setChatDrafts(drafts);
       } else if (result.draft) {
-        setChatDrafts([result.draft]);
+        setChatDrafts([{
+          ...result.draft,
+          _action: result.action === "update" ? "update" : "create",
+          _targetId: result.action === "update" ? result.target_reminder_id || null : null,
+        }]);
       }
     } catch (err) {
       setError(err.message);
@@ -207,24 +216,43 @@ export default function Home() {
     if (!chatDrafts.length || busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
+      const isUpdate = chatDrafts.length === 1
+        && chatDrafts[0]._action === "update"
+        && chatDrafts[0]._targetId;
       const payload = chatDrafts.map((draft) => ({
         title: draft.title,
         description: draft.description || "",
         category: draft.category || "Personal",
         remind_at: new Date(draft.remind_at).toISOString(),
       }));
-      const saved = await request("/reminders/confirm-batch/", {
-        method: "POST",
-        body: JSON.stringify({ drafts: payload }),
-      });
-      setChatLastSavedReminderId(saved[saved.length - 1]?.id || null);
+
+      let saved;
+      if (isUpdate) {
+        saved = await request(`/reminders/${chatDrafts[0]._targetId}/`, {
+          method: "PATCH",
+          body: JSON.stringify(payload[0]),
+        });
+      } else {
+        saved = await request("/reminders/confirm-batch/", {
+          method: "POST",
+          body: JSON.stringify({ drafts: payload }),
+        });
+      }
+
+      const savedItems = Array.isArray(saved) ? saved : [saved];
+      setChatLastSavedReminderId(savedItems[savedItems.length - 1]?.id || null);
       setChatMessages((current) => [
         ...current,
-        { role: "assistant", content: `All ${saved.length} reminders have been saved. You can find them in your dashboard.` },
+        {
+          role: "assistant",
+          content: isUpdate
+            ? "Your reminder has been updated."
+            : `All ${savedItems.length} reminders have been saved. You can find them in your dashboard.`,
+        },
       ]);
       setChatDrafts([]);
       await loadDashboard();
-      setMessage(`${saved.length} reminders saved.`);
+      setMessage(isUpdate ? "Reminder updated." : `${savedItems.length} reminders saved.`);
     } catch (err) {
       setError(err.message);
     } finally {
