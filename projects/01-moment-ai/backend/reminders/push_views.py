@@ -99,6 +99,7 @@ class DispatchDueNotificationsView(APIView):
                     "tag": f"moment-reminder-{reminder.id}-{lead_minutes}",
                 })
                 subscriptions = PushSubscription.objects.filter(user=reminder.user)
+                successful_deliveries = 0
                 for subscription in subscriptions.iterator():
                     try:
                         webpush(
@@ -111,6 +112,7 @@ class DispatchDueNotificationsView(APIView):
                             vapid_claims={"sub": subject},
                         )
                         sent += 1
+                        successful_deliveries += 1
                     except WebPushException as exc:
                         status_code = getattr(getattr(exc, "response", None), "status_code", None)
                         if status_code in (404, 410):
@@ -121,4 +123,10 @@ class DispatchDueNotificationsView(APIView):
                     except Exception:
                         failed += 1
                         logger.exception("Unexpected push delivery failure for subscription %s", subscription.pk)
+                # Keep the idempotency marker only after at least one device
+                # accepted the notification. Otherwise a later cron run retries.
+                if successful_deliveries == 0:
+                    ReminderNotification.objects.filter(
+                        reminder=reminder, lead_minutes=lead_minutes
+                    ).delete()
         return Response({"sent": sent, "failed": failed})
