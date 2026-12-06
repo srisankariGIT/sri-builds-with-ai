@@ -202,3 +202,61 @@ input::placeholder,textarea::placeholder{color:#7f94ae}
   .reminders-sidebar .reminder {gap:7px}
   .reminders-sidebar .item-actions {gap:5px}
 }
+
+
+/* Phase 2 layout refinement: one page scrollbar, wrapped filters, poster accents */
+.reminders-sidebar{
+  position:static;
+  top:auto;
+  max-height:none;
+  height:auto;
+  overflow:visible;
+}
+.reminders-sidebar .filter-row{
+  display:flex;
+  flex-wrap:wrap;
+  overflow:visible;
+  white-space:normal;
+  gap:7px;
+  padding:2px 0 13px;
+}
+.reminders-sidebar .filter-chip{white-space:nowrap}
+.reminders-sidebar .reminder-list{
+  max-height:none;
+  height:auto;
+  overflow:visible;
+  overflow-x:clip;
+}
+.reminders-sidebar .reminder{width:100%;box-sizing:border-box}
+.reminders-sidebar .count{
+  background:linear-gradient(135deg,#ffd84d,#ffbd24);
+  color:#071426;
+  border:0;
+  box-shadow:0 0 14px #ffd84d35;
+}
+.reminders-sidebar .filter-chip.chosen{
+  background:#123b58;
+  border-color:#ffd84d;
+  color:#ffd84d;
+  box-shadow:0 0 12px #ffd84d20;
+}
+.reminders-sidebar .panel-heading h3:after{
+  content:"";
+  display:block;
+  width:44px;
+  height:3px;
+  margin-top:8px;
+  border-radius:4px;
+  background:linear-gradient(90deg,#2de2e6,#267bff,#ffd84d);
+}
+.primary-btn,.ai-draft-btn{
+  border-color:#ffd84d;
+}
+.primary-btn:hover,.ai-draft-btn:hover{
+  border-color:#ffd84d;
+  box-shadow:0 0 0 2px #ffd84d22,0 7px 22px #267bff55;
+}
+@media(max-width:800px){
+  .reminders-sidebar{max-height:none;overflow:visible}
+  .reminders-sidebar .reminder-list{max-height:none;overflow:visible}
+}
