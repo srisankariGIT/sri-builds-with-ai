@@ -19,4 +19,4 @@ jobs:
           curl --fail-with-body --silent --show-error \
             --request POST \
             --header "X-Cron-Secret: $PUSH_CRON_SECRET" \
-            "$API_URL/reminders/notifications/dispatch/"
+            "$API_URL/api/reminders/notifications/dispatch/"
