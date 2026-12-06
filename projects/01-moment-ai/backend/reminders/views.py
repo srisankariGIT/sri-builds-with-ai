@@ -5,6 +5,7 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import filters, generics, status
@@ -46,6 +47,58 @@ class ReminderDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Reminder.objects.filter(user=self.request.user)
+
+
+class ConfirmReminderDraftsView(APIView):
+    """Atomically save a user-confirmed batch of reminder drafts."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        drafts = request.data.get("drafts")
+        if not isinstance(drafts, list) or not drafts or len(drafts) > 10:
+            return Response(
+                {"error": "Submit between 1 and 10 reminder drafts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+        normalised = []
+        for index, item in enumerate(drafts):
+            if not isinstance(item, dict):
+                return Response(
+                    {"error": f"Reminder {index + 1} is invalid."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            category = item.get("category") or "Personal"
+            if category not in allowed_categories:
+                category = "Personal"
+            remind_at_raw = item.get("remind_at")
+            remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
+            if remind_at is None:
+                return Response(
+                    {"error": f"Reminder {index + 1} needs a valid date and time."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if timezone.is_naive(remind_at):
+                remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
+            normalised.append({
+                "title": str(item.get("title") or "").strip()[:255],
+                "description": str(item.get("description") or "")[:2000],
+                "category": category,
+                "remind_at": remind_at,
+            })
+
+        serializer = ReminderSerializer(data=normalised, many=True)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            saved = [
+                Reminder.objects.create(user=request.user, **validated)
+                for validated in serializer.validated_data
+            ]
+        return Response(
+            ReminderSerializer(saved, many=True).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ParseReminderView(APIView):
