@@ -275,21 +275,21 @@ class ChatReminderView(APIView):
         now = timezone.localtime().isoformat()
         system_instruction = (
             "You are MOMent AI, a warm, concise personal and family reminder assistant. "
-            "Your main task is to help the signed-in user prepare exactly one reminder through conversation. "
+            "Your task is to help the signed-in user prepare one or more reminders through conversation. "
             "Current local date and time: " + now + " (Asia/Kolkata). "
             "Ask only one short follow-up question when an essential detail is missing. "
             "Do not invent dates or times. Resolve relative dates using the supplied current local time. "
             "A reminder needs a clear title and a future date and time. "
             "Allowed categories: Family, Kids, Work, Health, Personal, Other. "
-            "Return ONLY a JSON object with keys: reply, draft. "
+            "Return ONLY a JSON object with keys: reply, drafts. "
             "reply is the short natural-language response to show in chat. "
-            "draft is null until all required details are clear. Once complete, draft must be an object "
-            "with title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
+            "drafts is an empty array until all required details are clear. Once complete, drafts must be an array of objects, one per requested reminder "
+            "each with title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. Include every reminder requested; never omit one silently. "
             "If the user changes a detail, update the draft accordingly. "
             "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
             "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
             "that the user did not ask to change. "
-            "If the user asks for multiple reminders, politely handle one at a time. "
+            "If the user asks for multiple reminders, prepare all of them in drafts. If any requested reminder lacks an essential date or time, ask a clarification question and do not return a partial batch. "
             "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
             "and will save it only after the user explicitly confirms."
         )
@@ -355,32 +355,43 @@ class ChatReminderView(APIView):
             )
 
         reply = str(answer.get("reply") or "I can help with that. What date and time should I use?").strip()[:1000]
-        raw_draft = answer.get("draft")
-        draft = None
-        if isinstance(raw_draft, dict):
+        raw_drafts = answer.get("drafts")
+        if raw_drafts is None and isinstance(answer.get("draft"), dict):
+            raw_drafts = [answer["draft"]]
+        if raw_drafts is None:
+            raw_drafts = []
+        if not isinstance(raw_drafts, list) or len(raw_drafts) > 10:
+            return Response({"error": "I could not prepare that reminder batch. Please try again."}, status=status.HTTP_502_BAD_GATEWAY)
+        drafts = []
+        allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+        for raw_draft in raw_drafts:
+            if not isinstance(raw_draft, dict):
+                drafts = []
+                reply = "I couldn't validate every reminder. Please clarify the missing details before saving."
+                break
             title = str(raw_draft.get("title") or "").strip()
             category = str(raw_draft.get("category") or "Personal").strip()
             remind_at_raw = raw_draft.get("remind_at")
             remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
             if remind_at and timezone.is_naive(remind_at):
                 remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
-
-            if title and remind_at and remind_at > timezone.now():
-                allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
-                if category not in allowed_categories:
-                    category = "Personal"
-                draft = {
-                    "title": title[:255],
-                    "description": str(raw_draft.get("description") or "")[:2000],
-                    "category": category,
-                    "remind_at": remind_at.isoformat(),
-                }
-            else:
-                reply = "I have the reminder details, but I still need a clear future date and time. When should I remind you?"
+            if not title or not remind_at or remind_at <= timezone.now():
+                drafts = []
+                reply = "At least one reminder needs a clear future date and time. Please clarify before saving the batch."
+                break
+            if category not in allowed_categories:
+                category = "Personal"
+            drafts.append({
+                "title": title[:255],
+                "description": str(raw_draft.get("description") or "")[:2000],
+                "category": category,
+                "remind_at": remind_at.isoformat(),
+            })
         return Response({
             "message": reply,
-            "draft": draft,
-            "requires_confirmation": bool(draft),
-            "action": "update" if draft and is_correction else "create",
-            "target_reminder_id": last_saved_reminder.id if draft and is_correction else None,
+            "drafts": drafts,
+            "draft": drafts[0] if len(drafts) == 1 else None,
+            "requires_confirmation": bool(drafts),
+            "action": "update" if drafts and is_correction else "create",
+            "target_reminder_id": last_saved_reminder.id if drafts and is_correction else None,
         })
