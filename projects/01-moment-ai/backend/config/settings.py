@@ -67,7 +67,17 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,https://moment-rmt43v9kn-srisankarigit.vercel.app,https://moment-hxb8vm9o1-srisankarigit.vercel.app,https://moment-ai-eta.vercel.app").split(",") if origin.strip()]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(
+    [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+    + [
+        "http://localhost:3000",
+        "https://moment-rmt43v9kn-srisankarigit.vercel.app",
+        "https://moment-hxb8vm9o1-srisankarigit.vercel.app",
+        "https://moment-ai-eta.vercel.app",
+        "https://moment-ai-git-feature-moment-ai-live-launch-srisankarigit.vercel.app",
+        "https://moment-6ujnx2eyk-srisankarigit.vercel.app",
+    ]
+))
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
