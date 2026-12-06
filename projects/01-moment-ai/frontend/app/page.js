@@ -37,7 +37,7 @@ export default function Home() {
   ]);
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
-  const [chatDraft, setChatDraft] = useState(null);
+  const [chatDraft, setChatDraft] = useState(null);\n  const [chatDrafts, setChatDrafts] = useState([]);
   const [chatLastSavedReminderId, setChatLastSavedReminderId] = useState(null);
 
   async function request(path, options = {}, authToken = token) {
@@ -172,30 +172,32 @@ export default function Home() {
   }
 
   async function confirmChatDraft() {
-    if (!chatDraft || busy) return;
+    const drafts = chatDrafts.length ? chatDrafts : (chatDraft ? [chatDraft] : []);
+    if (!drafts.length || busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      const { _action, _targetId, ...draftFields } = chatDraft;
-      const payload = {
-        ...draftFields,
-        remind_at: new Date(draftFields.remind_at).toISOString(),
-      };
-      const savedReminder = _action === "update" && _targetId
-        ? await request(`/reminders/${_targetId}/`, { method: "PATCH", body: JSON.stringify(payload) })
-        : await request("/reminders/", { method: "POST", body: JSON.stringify(payload) });
-      setChatLastSavedReminderId(savedReminder.id);
-      setChatMessages((current) => [
-        ...current,
-        { role: "assistant", content: "Your reminder is saved. You can find it in your dashboard." },
-      ]);
-      setChatDraft(null);
+      const updateDrafts = drafts.filter((draft) => draft._action === "update" && draft._targetId);
+      if (updateDrafts.length) {
+        if (drafts.length !== 1) throw new Error("Please edit one saved reminder at a time.");
+        const { _action, _targetId, ...fields } = drafts[0];
+        const savedReminder = await request(`/reminders/${_targetId}/`, {
+          method: "PATCH",
+          body: JSON.stringify({ ...fields, remind_at: new Date(fields.remind_at).toISOString() }),
+        });
+        setChatLastSavedReminderId(savedReminder.id);
+      } else {
+        const payload = drafts.map(({ _action, _targetId, ...fields }) => ({
+          ...fields, remind_at: new Date(fields.remind_at).toISOString(),
+        }));
+        await request("/reminders/confirm-batch/", { method: "POST", body: JSON.stringify({ drafts: payload }) });
+        setChatLastSavedReminderId(null);
+      }
+      setChatMessages((current) => [...current, { role: "assistant", content: drafts.length === 1 ? "Your reminder is saved. You can find it in your dashboard." : `All ${drafts.length} reminders have been saved. You can find them in your dashboard.` }]);
+      setChatDraft(null); setChatDrafts([]);
       await loadDashboard();
-      setMessage(_action === "update" ? "Reminder updated." : "Reminder saved.");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+      setMessage(drafts.length === 1 ? "Reminder saved." : `${drafts.length} reminders saved.`);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
 
   function cancelChatDraft() {
@@ -362,16 +364,18 @@ export default function Home() {
                   ))}
                   {chatBusy && <div className="chat-typing">MOMent AI is thinking…</div>}
                 </div>
-                {chatDraft && <div className="chat-draft-card">
-                  <span className="eyebrow muted">READY FOR YOUR REVIEW</span>
-                  <strong>{chatDraft.title}</strong>
-                  {chatDraft.description && <p>{chatDraft.description}</p>}
-                  <div className="chat-draft-meta">{chatDraft.category} · {displayDate(chatDraft.remind_at)}</div>
+                {(chatDrafts.length > 0 || chatDraft) && <div className="chat-draft-card">
+                  <span className="eyebrow muted">READY FOR YOUR REVIEW · {chatDrafts.length || 1} DRAFT{(chatDrafts.length || 1) === 1 ? "" : "S"}</span>
+                  {(chatDrafts.length ? chatDrafts : [chatDraft]).map((draft, index) => <div className="chat-draft-item" key={index}>
+                    <strong>{index + 1}. {draft.title}</strong>
+                    {draft.description && <p>{draft.description}</p>}
+                    <div className="chat-draft-meta">{draft.category} · {displayDate(draft.remind_at)}</div>
+                  </div>)}
                   <div className="chat-draft-actions">
-                    <button type="button" className="primary-btn" onClick={confirmChatDraft} disabled={busy}>{busy ? "Saving..." : "Confirm & save"}</button>
-                    <button type="button" className="quiet-btn" onClick={cancelChatDraft} disabled={busy}>Cancel draft</button>
+                    <button type="button" className="primary-btn" onClick={confirmChatDraft} disabled={busy}>{busy ? "Saving..." : `Confirm & save all (${chatDrafts.length || 1})`}</button>
+                    <button type="button" className="quiet-btn" onClick={cancelChatDraft} disabled={busy}>Cancel all</button>
                   </div>
-                  <p className="ai-caption">Nothing is saved until you select Confirm & save.</p>
+                  <p className="ai-caption">Nothing is saved until you confirm this complete batch.</p>
                 </div>}
                 <form className="chat-composer chat-composer-main" onSubmit={sendChatMessage}>
                   <textarea rows="2" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={chatDraft ? "Ask MOMent AI to change this draft…" : "Message MOMent AI…"} disabled={chatBusy} maxLength={1000} />
