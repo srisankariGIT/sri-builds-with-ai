@@ -178,3 +178,27 @@ input::placeholder,textarea::placeholder{color:#7f94ae}
 .edit-reminder-form label{color:#bcd0e8}
 .edit-modal-close{background:#173451;color:var(--moment-cyan)}
 @media(max-width:700px){.sidebar{background:linear-gradient(155deg,#0c2340,#071426)}.auth-aside{min-height:290px}}
+
+
+/* Phase 2 polish: improve reminder readability and remove horizontal overflow */
+.reminders-sidebar .reminder-copy strong,
+.reminders-sidebar .reminder-copy p,
+.reminders-sidebar .reminder-meta {color:#eaf3ff}
+.reminders-sidebar .reminder-copy p {opacity:.78}
+.reminders-sidebar .reminder {min-width:0;width:100%;align-items:flex-start}
+.reminders-sidebar .reminder-copy {min-width:0;overflow-wrap:anywhere}
+.reminders-sidebar .item-actions {flex:0 0 auto;white-space:nowrap}
+.reminders-sidebar .item-actions button {color:#9fc8f3}
+.reminders-sidebar .item-actions button:last-child {color:#ff9cae}
+.reminders-sidebar .reminder-list {overflow-x:hidden;overscroll-behavior:contain}
+.reminders-sidebar .filter-row {max-width:100%;scrollbar-width:thin}
+.reminders-sidebar .filter-chip.chosen,
+.reminders-sidebar .count,
+.reminders-sidebar .reminder-summary span {border:1px solid #2de2e655}
+.chat-agent-heading h4 {color:#f5f9ff}
+.topbar .quiet-btn:hover,.chat-new-btn:hover {border-color:#2de2e6;color:#2de2e6}
+.reminders-sidebar .check-btn {flex-shrink:0}
+@media(max-width:800px){
+  .reminders-sidebar .reminder {gap:7px}
+  .reminders-sidebar .item-actions {gap:5px}
+}
