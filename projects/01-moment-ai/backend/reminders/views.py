@@ -5,6 +5,7 @@ import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import filters, generics, status
@@ -13,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .agent_engine import conversation_decision, has_explicit_time, is_new_reminder_request, merge_draft
+from .agent_engine import conversation_decision, explicit_time_count, has_explicit_time, is_new_reminder_request, merge_draft
 from .models import Reminder
 from .serializers import ReminderSerializer
 
@@ -47,6 +48,58 @@ class ReminderDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Reminder.objects.filter(user=self.request.user)
+
+
+class ConfirmReminderDraftsView(APIView):
+    """Atomically save a user-confirmed batch of reminder drafts."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        drafts = request.data.get("drafts")
+        if not isinstance(drafts, list) or not drafts or len(drafts) > 10:
+            return Response(
+                {"error": "Submit between 1 and 10 reminder drafts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+        normalised = []
+        for index, item in enumerate(drafts):
+            if not isinstance(item, dict):
+                return Response(
+                    {"error": f"Reminder {index + 1} is invalid."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            category = item.get("category") or "Personal"
+            if category not in allowed_categories:
+                category = "Personal"
+            remind_at_raw = item.get("remind_at")
+            remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
+            if remind_at is None:
+                return Response(
+                    {"error": f"Reminder {index + 1} needs a valid date and time."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if timezone.is_naive(remind_at):
+                remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
+            normalised.append({
+                "title": str(item.get("title") or "").strip()[:255],
+                "description": str(item.get("description") or "")[:2000],
+                "category": category,
+                "remind_at": remind_at,
+            })
+
+        serializer = ReminderSerializer(data=normalised, many=True)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            saved = [
+                Reminder.objects.create(user=request.user, **validated)
+                for validated in serializer.validated_data
+            ]
+        return Response(
+            ReminderSerializer(saved, many=True).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ParseReminderView(APIView):
@@ -181,18 +234,21 @@ class ChatReminderView(APIView):
         message = request.data.get("message", "")
         history = request.data.get("history", [])
         last_saved_reminder_id = request.data.get("last_saved_reminder_id")
-        pending_draft = request.data.get("pending_draft")
-        if not isinstance(pending_draft, dict):
-            pending_draft = None
-        else:
-            pending_draft = {
-                "title": str(pending_draft.get("title") or "")[:255],
-                "description": str(pending_draft.get("description") or "")[:2000],
-                "category": str(pending_draft.get("category") or "Personal")[:50],
-                "remind_at": str(pending_draft.get("remind_at") or "")[:100],
+        pending_drafts = request.data.get("pending_drafts")
+        if not isinstance(pending_drafts, list):
+            legacy_pending = request.data.get("pending_draft")
+            pending_drafts = [legacy_pending] if isinstance(legacy_pending, dict) else []
+        pending_drafts = [
+            {
+                "title": str(item.get("title") or "")[:255],
+                "description": str(item.get("description") or "")[:2000],
+                "category": str(item.get("category") or "Personal")[:50],
+                "remind_at": str(item.get("remind_at") or "")[:100],
             }
-            if not pending_draft["title"] or not pending_draft["remind_at"]:
-                pending_draft = None
+            for item in pending_drafts[:10] if isinstance(item, dict)
+        ]
+        pending_drafts = [item for item in pending_drafts if item["title"] and item["remind_at"]]
+        pending_draft = pending_drafts[0] if len(pending_drafts) == 1 else None
 
         if not isinstance(message, str) or not message.strip():
             return Response({"error": "Type a message to continue."}, status=status.HTTP_400_BAD_REQUEST)
@@ -210,33 +266,32 @@ class ChatReminderView(APIView):
                 return Response({"error": "A chat message is invalid. Please start a new conversation."}, status=status.HTTP_400_BAD_REQUEST)
             safe_history.append({"role": turn["role"], "parts": [{"text": content}]})
 
-        # Do not let a request for another reminder overwrite an unfinished draft.
-        # The user must confirm or cancel the current draft before starting the next one.
-        if pending_draft and is_new_reminder_request(message):
+        # Do not replace unfinished drafts with a new request; finish the current batch first.
+        if pending_drafts and is_new_reminder_request(message):
             return Response({
-                "message": (
-                    "I have an unfinished reminder draft. Please confirm & save it or "
-                    "cancel it before we start another reminder. Your current draft is unchanged."
-                ),
-                "draft": pending_draft,
+                "message": "I have pending reminder drafts. Please confirm and save them or cancel the batch before starting another request.",
+                "drafts": pending_drafts,
+                "draft": pending_drafts[0] if len(pending_drafts) == 1 else None,
                 "requires_confirmation": True,
                 "action": "finish_pending_first",
                 "target_reminder_id": None,
             })
 
-        # Route clear intents and explicit draft decisions before calling Gemini.
-        decision = conversation_decision(message, pending_draft)
+        # Route confirmation/cancellation for the entire pending batch before calling Gemini.
+        decision = conversation_decision(message, pending_drafts=pending_drafts)
         if decision["decision"] == "confirm_pending":
             return Response({
-                "message": "Your reminder draft is ready. Please select Confirm & save below when you are happy with the details.",
-                "draft": pending_draft,
+                "message": f"I have {len(pending_drafts)} reminder draft(s) ready. Review them and select Confirm & save.",
+                "drafts": pending_drafts,
+                "draft": pending_drafts[0] if len(pending_drafts) == 1 else None,
                 "requires_confirmation": True,
                 "action": "confirm_pending",
                 "target_reminder_id": None,
             })
         if decision["decision"] == "cancel_pending":
             return Response({
-                "message": "No problem. I've discarded this draft. Nothing was saved.",
+                "message": "No problem. I've discarded all pending drafts. Nothing was saved.",
+                "drafts": [],
                 "draft": None,
                 "requires_confirmation": False,
                 "action": "cancel",
@@ -254,6 +309,7 @@ class ChatReminderView(APIView):
                 summary = "Here are your next reminders:\n" + "\n".join(lines)
             return Response({
                 "message": summary,
+                "drafts": [],
                 "draft": None,
                 "requires_confirmation": False,
                 "action": "list",
@@ -262,6 +318,7 @@ class ChatReminderView(APIView):
         if decision["decision"] == "clarify_intent":
             return Response({
                 "message": "I can help create a reminder or show your upcoming reminders. What would you like to do?",
+                "drafts": [],
                 "draft": None,
                 "requires_confirmation": False,
                 "action": "clarify",
@@ -289,23 +346,25 @@ class ChatReminderView(APIView):
         now = timezone.localtime().isoformat()
         system_instruction = (
             "You are MOMent AI, a warm, concise personal and family reminder assistant. "
-            "Your main task is to help the signed-in user prepare exactly one reminder through conversation. "
+            "Your task is to help the signed-in user prepare one or more reminders through conversation. "
             "Current local date and time: " + now + " (Asia/Kolkata). "
             "Ask only one short follow-up question when an essential detail is missing. "
             "Do not invent dates or times. Resolve relative dates using the supplied current local time. "
             "A reminder needs a clear title and a future date and time. "
             "Allowed categories: Family, Kids, Work, Health, Personal, Other. "
-            "Return ONLY a JSON object with keys: reply, draft. "
+            "Return ONLY a JSON object with keys: reply, drafts. "
             "reply is the short natural-language response to show in chat. "
-            "draft is null until all required details are clear. Once complete, draft must be an object "
-            "with title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
+            "drafts is an array of reminder objects; return an empty array until the request is clear. "
+            "Each item has title, description, category, remind_at. remind_at must be ISO 8601 with timezone offset. "
             "If the user changes a detail, update the draft accordingly. "
             "When the CURRENT SAVED REMINDER context is provided and the latest message clearly asks to change it, "
             "return a complete revised draft for that same reminder, not a new reminder. Preserve every detail "
             "that the user did not ask to change. "
-            "If the user asks for multiple distinct reminders in one message, do not choose one yourself and do not silently drop any. Ask which reminder they want to create first, and return draft as null until they choose. Handle only that one reminder in the current request. "
-            "Never claim a reminder is saved or scheduled. The app will show the draft for user review "
-            "and will save it only after the user explicitly confirms."
+            "For multiple reminders, include every distinct reminder in drafts; never silently drop any. "
+            "If any item lacks a clear title, date, or explicit time, ask one concise clarification and return "
+            "no confirmable drafts until all items are complete. Do not invent dates or times. "
+            "Never claim a reminder is saved or scheduled. The app will show the drafts for user review "
+            "and will save them only after the user explicitly confirms."
         )
         if is_correction:
             system_instruction += (
@@ -318,11 +377,11 @@ class ChatReminderView(APIView):
                 })
                 + "\\nThis is an edit to that reminder. Return its complete updated details as draft."
             )
-        elif pending_draft:
+        elif pending_drafts:
             system_instruction += (
-                "\\nCURRENT UNSAVED DRAFT: " + json.dumps(pending_draft)
-                + "\\nThe user is refining this unsaved draft. Apply the latest requested change "
-                "to these details and return the complete revised draft. Do not create a second reminder."
+                "\\nCURRENT UNSAVED DRAFTS: " + json.dumps(pending_drafts)
+                + "\\nThe user is refining this batch. Preserve all drafts and apply the requested change "
+                "to the relevant item. Return the complete revised drafts array."
             )
         contents = safe_history + [{"role": "user", "parts": [{"text": message.strip()}]}]
         payload = {
@@ -369,42 +428,57 @@ class ChatReminderView(APIView):
             )
 
         reply = str(answer.get("reply") or "I can help with that. What date and time should I use?").strip()[:1000]
-        raw_draft = answer.get("draft")
-        draft = None
-        # Gemini can occasionally invent a convenient default such as 9:00 AM
-        # for phrases like "tomorrow morning". Never show a confirmable draft
-        # unless the user supplied a specific clock time or clear duration.
-        if not pending_draft and not has_explicit_time(message):
-            raw_draft = None
-            if "what time" not in reply.lower():
-                reply = "What time should I use for this reminder?"
-        if isinstance(raw_draft, dict):
-            # Preserve previously confirmed draft fields when Gemini returns a
-            # partial update to a follow-up message.
-            candidate = merge_draft(pending_draft, raw_draft) if pending_draft else raw_draft
-            title = str(candidate.get("title") or "").strip()
-            category = str(candidate.get("category") or "Personal").strip()
-            remind_at_raw = candidate.get("remind_at")
-            remind_at = parse_datetime(remind_at_raw) if isinstance(remind_at_raw, str) else None
-            if remind_at and timezone.is_naive(remind_at):
-                remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
+        raw_drafts = answer.get("drafts")
+        if raw_drafts is None and isinstance(answer.get("draft"), dict):
+            raw_drafts = [answer["draft"]]
+        drafts = []
 
-            if title and remind_at and remind_at > timezone.now():
-                allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+        # Do not accept model-invented default clock times for vague requests.
+        if not pending_drafts and not has_explicit_time(message):
+            raw_drafts = []
+            if "what time" not in reply.lower():
+                reply = "What time should I use for each reminder?"
+
+        if isinstance(raw_drafts, list):
+            candidates = raw_drafts[:10]
+            if pending_drafts and len(candidates) != len(pending_drafts):
+                candidates = []
+                reply = "I couldn't safely match the update to every pending reminder. Please restate the full reminder list so I can preserve each item."
+            if not pending_drafts and explicit_time_count(message) < len(candidates):
+                candidates = []
+                reply = "Please provide a specific time for each reminder so I don't guess any of them."
+            if pending_drafts and len(candidates) == 1:
+                candidates = [merge_draft(pending_drafts[0], candidates[0])]
+            allowed_categories = {choice[0] for choice in Reminder.CATEGORIES}
+            for candidate in candidates:
+                if not isinstance(candidate, dict):
+                    drafts = []
+                    reply = "I couldn't validate every reminder. Please clarify the request."
+                    break
+                title = str(candidate.get("title") or "").strip()
+                category = str(candidate.get("category") or "Personal").strip()
+                raw_datetime = candidate.get("remind_at")
+                remind_at = parse_datetime(raw_datetime) if isinstance(raw_datetime, str) else None
+                if remind_at and timezone.is_naive(remind_at):
+                    remind_at = timezone.make_aware(remind_at, timezone.get_current_timezone())
+                if not title or not remind_at or remind_at <= timezone.now():
+                    drafts = []
+                    reply = "I need a clear title and future date and time for every reminder. Could you clarify the missing details?"
+                    break
                 if category not in allowed_categories:
                     category = "Personal"
-                draft = {
+                drafts.append({
                     "title": title[:255],
                     "description": str(candidate.get("description") or "")[:2000],
                     "category": category,
                     "remind_at": remind_at.isoformat(),
-                }
-            else:
-                reply = "I have the reminder details, but I still need a clear future date and time. When should I remind you?"
+                })
+
         return Response({
             "message": reply,
-            "draft": draft,
-            "requires_confirmation": bool(draft),
-            "action": "update" if draft and is_correction else "create",
-            "target_reminder_id": last_saved_reminder.id if draft and is_correction else None,
+            "drafts": drafts,
+            "draft": drafts[0] if len(drafts) == 1 else None,
+            "requires_confirmation": bool(drafts),
+            "action": "update" if drafts and is_correction else "create",
+            "target_reminder_id": last_saved_reminder.id if drafts and is_correction else None,
         })

@@ -68,7 +68,22 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,https://moment-rmt43v9kn-srisankarigit.vercel.app").split(",") if origin.strip()]
+# Keep the configured origins and explicitly allow the current production and
+# Phase 2 preview frontends. This prevents browser CORS failures on the preview.
+_configured_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:3000,https://moment-rmt43v9kn-srisankarigit.vercel.app",
+    ).split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys([
+    *_configured_origins,
+    "https://moment-rmt43v9kn-srisankarigit.vercel.app",
+    "https://moment-hxb8vm9o1-srisankarigit.vercel.app",
+    "https://moment-ai-eta.vercel.app",
+]))
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
