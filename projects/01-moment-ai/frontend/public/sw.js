@@ -4,8 +4,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "MOMent AI reminder";
   const options = {
     body: data.body || "You have a reminder.",
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: "/icon.svg",
+    badge: "/icon.svg",
     tag: data.tag || "moment-ai-reminder",
     renotify: false,
     data: { url: data.url || "/" },
