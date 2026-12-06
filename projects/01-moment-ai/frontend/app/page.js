@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Script from "next/script";
+import NotificationSettings from "../components/NotificationSettings";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
@@ -435,6 +436,7 @@ export default function Home() {
             </section>
             <aside className="panel list-panel reminders-sidebar">
               <div className="panel-heading list-heading"><div><span className="eyebrow muted">YOUR PLANS</span><h3>Saved reminders <span className="count">{visibleItems.length}</span></h3></div></div>
+              <NotificationSettings token={token} />
               <div className="reminder-summary"><span>{pending} upcoming</span><span>{completed} completed</span></div>
               <input className="search-input reminder-search" aria-label="Search reminders" placeholder="Search reminders..." value={search} onChange={(e) => setSearch(e.target.value)} />
               <div className="filter-row"><button className={filter === "All" ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter("All")}>All</button>{categories.map((c) => <button key={c} className={filter === c ? "filter-chip chosen" : "filter-chip"} onClick={() => setFilter(c)}>{c}</button>)}</div>
