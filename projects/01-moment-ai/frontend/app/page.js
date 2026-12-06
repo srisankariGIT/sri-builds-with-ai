@@ -37,7 +37,8 @@ export default function Home() {
   ]);
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
-  const [chatDraft, setChatDraft] = useState(null);\n  const [chatDrafts, setChatDrafts] = useState([]);
+  const [chatDraft, setChatDraft] = useState(null);
+  const [chatDrafts, setChatDrafts] = useState([]);
   const [chatLastSavedReminderId, setChatLastSavedReminderId] = useState(null);
 
   async function request(path, options = {}, authToken = token) {
