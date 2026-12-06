@@ -235,3 +235,35 @@ class ReminderApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Reminder.objects.count(), 0)
+
+    def test_confirm_batch_saves_multiple_reminders(self):
+        first_time = timezone.now() + timedelta(days=1)
+        second_time = timezone.now() + timedelta(days=2)
+        response = self.client.post(
+            "/api/reminders/confirm-batch/",
+            {"drafts": [
+                {"title": "Prepare breakfast", "description": "", "category": "Family", "remind_at": first_time.isoformat()},
+                {"title": "Pack school lunch", "description": "", "category": "Kids", "remind_at": second_time.isoformat()},
+            ]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(response.data), 2)
+        self.assertEqual(Reminder.objects.filter(user=self.user).count(), 2)
+
+    def test_confirm_batch_rejects_existing_duplicate_without_partial_save(self):
+        scheduled = timezone.now() + timedelta(days=1)
+        Reminder.objects.create(
+            user=self.user, title="Prepare breakfast", category="Kids", remind_at=scheduled,
+        )
+        response = self.client.post(
+            "/api/reminders/confirm-batch/",
+            {"drafts": [
+                {"title": "Pack school lunch", "description": "", "category": "Kids", "remind_at": (timezone.now() + timedelta(days=2)).isoformat()},
+                {"title": "prepare   breakfast", "description": "", "category": "Family", "remind_at": scheduled.isoformat()},
+            ]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(Reminder.objects.filter(user=self.user).count(), 1)
+        self.assertIn("duplicates", response.data)
