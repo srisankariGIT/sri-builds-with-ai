@@ -99,3 +99,82 @@ body{background:var(--paper);color:var(--ink)}
 .edit-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:5px}
 .edit-modal-actions .primary-btn{justify-content:center}
 @media(max-width:520px){.edit-modal{padding:19px}.edit-modal-grid{grid-template-columns:1fr}.edit-modal-actions{flex-direction:column-reverse}.edit-modal-actions button{width:100%;justify-content:center}}
+
+
+/* MOMent AI Phase 2 — Sri Builds with AI navy / electric-blue theme */
+:root{
+  --ink:#eaf3ff;--muted:#9aabc2;--line:#203550;
+  --purple:#267bff;--purple-dark:#1456c8;--lav:#10243c;
+  --paper:#071426;--peach:#122b45;--mint:#102b3c;
+  --moment-navy:#071426;--moment-panel:#0d1e33;--moment-blue:#267bff;
+  --moment-cyan:#2de2e6;--moment-yellow:#ffd84d;
+}
+html,body{background:var(--moment-navy);color:var(--ink)}
+body{background:radial-gradient(ellipse at 12% 0%,#12365a 0,transparent 42%),var(--moment-navy)}
+.auth-shell{background:var(--moment-navy)}
+.auth-aside,.sidebar{background:linear-gradient(155deg,#0c2340,#071426 72%);color:#f5f9ff;border-color:#1c3c5d}
+.auth-aside:after{border-color:#2de2e622;box-shadow:0 0 0 55px #267bff12,0 0 0 110px #2de2e609}
+.brand-mark{background:linear-gradient(135deg,var(--moment-blue),var(--moment-cyan));color:#061426}
+.brand-ai{color:var(--moment-cyan)}
+.eyebrow,.sidebar .side-label{color:var(--moment-cyan)}
+.aside-copy h1,.auth-title,.panel-heading h3,.chat-agent-heading h4{color:#f5f9ff}
+.auth-panel,.panel,.chat-main-panel,.reminders-sidebar,.edit-modal{background:var(--moment-panel);color:var(--ink);border:1px solid #1d3856;box-shadow:0 16px 44px #020a1490}
+.auth-panel{background:#0b1c30}
+.auth-panel input,.auth-panel select,.auth-panel textarea,
+.form-field input,.form-field select,.form-field textarea,
+.edit-reminder-form input,.edit-reminder-form textarea,.edit-reminder-form select,
+.search-input,.reminder-search,.chat-composer textarea,.chat-composer-main textarea,
+.ai-draft-box textarea{
+ background:#08182b;color:#eef6ff;border-color:#294666;
+}
+input::placeholder,textarea::placeholder{color:#7f94ae}
+.auth-panel input:focus,.form-field input:focus,.form-field select:focus,.form-field textarea:focus,
+.edit-reminder-form input:focus,.edit-reminder-form textarea:focus,.edit-reminder-form select:focus,
+.chat-composer textarea:focus,.ai-draft-box textarea:focus{border-color:var(--moment-cyan);box-shadow:0 0 0 3px #2de2e622}
+.topbar{background:#0b1c30;border-color:#203550;color:#f5f9ff}
+.content{background:transparent}
+.welcome-banner{background:linear-gradient(115deg,#123c70,#1269b8 65%,#087f9b);color:#fff;border:1px solid #2de2e655}
+.welcome-banner h2,.welcome-banner p{color:#fff}
+.banner-art{color:var(--moment-yellow)}
+.stat-card,.reminder,.chat-agent,.chat-transcript,.chat-composer-main,.ai-draft-box{
+ background:#0d2036;border-color:#203c5c;color:var(--ink)
+}
+.stat-card strong,.reminder-copy strong,.chat-draft-card>strong,.reminders-sidebar .panel-heading h3{color:#f4f8ff}
+.stat-card div span,.reminder-meta,.muted,.chat-bubble span{color:#9aabc2}
+.primary-btn,.ai-draft-btn,.user-bubble,.completed .check-btn{
+ background:linear-gradient(105deg,#267bff,#1762d5);color:#fff;border:1px solid #3b91ff;
+ box-shadow:0 5px 18px #267bff35;
+}
+.primary-btn:hover,.ai-draft-btn:hover{background:linear-gradient(105deg,#3694ff,#267bff)}
+.primary-btn:focus-visible,.ai-draft-btn:focus-visible,button:focus-visible{outline:2px solid var(--moment-yellow);outline-offset:2px}
+.quiet-btn,.chat-new-btn,.edit-modal-close{background:#142c47;color:#b9d5f5;border-color:#315477}
+.filter-chip{background:#10243b;color:#a9c1df;border-color:#294666}
+.filter-chip.chosen,.count,.reminder-summary span{background:#123b58;color:var(--moment-cyan);border-color:#23617b}
+.sidebar .side-link{color:#b8cce4}
+.sidebar .side-link.active,.sidebar .side-link.selected{background:#123b66;color:#fff;border:1px solid #267bff}
+.sidebar .category-dot{background:var(--moment-cyan)}
+.sidebar-bottom{border-color:#25415f}
+.profile-text strong{color:#fff}.profile-text span,.logout{color:#9db6d4}
+.avatar{background:#1768cf;color:#fff}
+.chat-transcript-main{background:#091a2d}
+.assistant-bubble{background:#142e49;color:#eaf4ff}
+.user-bubble{background:#1768cf;color:#fff}
+.chat-draft-card{background:#102b43;border-color:#2a6680}
+.chat-draft-card>strong{color:#f5f9ff}
+.chat-draft-meta{color:var(--moment-cyan)}
+.ai-draft-box>label{color:#c5d9f2}
+.ai-hint{background:#12334c;color:#9debf0}
+.ai-caption{color:#91a6c0}
+.chat-composer-main{background:#091a2d;border-color:#315477;box-shadow:0 5px 24px #020a1490}
+.chat-composer-main .ai-draft-btn{color:#fff}
+.reminder-summary span{background:#12334c;color:var(--moment-cyan)}
+.reminders-sidebar .reminder-meta span:first-child{background:#153957;color:#b5e9f4}
+.check-btn{border-color:#3a658b;color:#b8d5f4}
+.completed .check-btn{background:#267bff;border-color:#267bff}
+.app-footer span{color:var(--moment-cyan)}
+.edit-modal-backdrop{background:#020914c9}
+.edit-modal{background:#0c1e33;border-color:#315477}
+.edit-modal-heading h2{color:#f5f9ff}
+.edit-reminder-form label{color:#bcd0e8}
+.edit-modal-close{background:#173451;color:var(--moment-cyan)}
+@media(max-width:700px){.sidebar{background:linear-gradient(155deg,#0c2340,#071426)}.auth-aside{min-height:290px}}
