@@ -1,0 +1,124 @@
+import hmac
+import json
+import logging
+import os
+from datetime import timedelta
+
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+
+from .models import PushSubscription, Reminder, ReminderNotification
+
+logger = logging.getLogger(__name__)
+
+
+class PushSubscriptionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            "enabled": request.user.push_subscriptions.exists(),
+            "public_key": os.getenv("VAPID_PUBLIC_KEY", ""),
+        })
+
+    def post(self, request):
+        subscription = request.data.get("subscription")
+        if not isinstance(subscription, dict):
+            return Response({"error": "A valid browser subscription is required."}, status=status.HTTP_400_BAD_REQUEST)
+        keys = subscription.get("keys") or {}
+        endpoint = subscription.get("endpoint")
+        p256dh, auth = keys.get("p256dh"), keys.get("auth")
+        if not all(isinstance(value, str) and value for value in (endpoint, p256dh, auth)):
+            return Response({"error": "The push subscription is incomplete."}, status=status.HTTP_400_BAD_REQUEST)
+        PushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={"user": request.user, "p256dh": p256dh, "auth": auth},
+        )
+        return Response({"enabled": True}, status=status.HTTP_201_CREATED)
+
+    def delete(self, request):
+        endpoint = request.data.get("endpoint")
+        queryset = request.user.push_subscriptions.all()
+        if endpoint:
+            queryset = queryset.filter(endpoint=endpoint)
+        queryset.delete()
+        return Response({"enabled": request.user.push_subscriptions.exists()})
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class DispatchDueNotificationsView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        expected = os.getenv("PUSH_CRON_SECRET", "")
+        supplied = request.headers.get("X-Cron-Secret", "")
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            return Response({"error": "Unauthorized."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        public_key = os.getenv("VAPID_PUBLIC_KEY", "")
+        private_key = os.getenv("VAPID_PRIVATE_KEY", "")
+        subject = os.getenv("VAPID_SUBJECT", "mailto:support@moment-ai.app")
+        if not public_key or not private_key:
+            return Response({"error": "Push delivery is not configured."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        from pywebpush import WebPushException, webpush
+
+        now = timezone.now()
+        sent = 0
+        failed = 0
+        # The scheduler runs every five minutes. A small grace window prevents
+        # duplicate sends while tolerating ordinary GitHub Actions scheduling delay.
+        candidates = Reminder.objects.filter(
+            is_completed=False,
+            remind_at__gte=now - timedelta(minutes=20),
+            remind_at__lte=now + timedelta(minutes=20),
+        ).select_related("user")
+        for reminder in candidates.iterator():
+            for lead_minutes in (15, 10, 5, 0):
+                due_at = reminder.remind_at - timedelta(minutes=lead_minutes)
+                if due_at > now or due_at < now - timedelta(minutes=7):
+                    continue
+                try:
+                    with transaction.atomic():
+                        ReminderNotification.objects.create(reminder=reminder, lead_minutes=lead_minutes)
+                except IntegrityError:
+                    continue
+
+                payload = json.dumps({
+                    "title": "MOMent AI reminder",
+                    "body": reminder.title,
+                    "url": "/",
+                    "tag": f"moment-reminder-{reminder.id}-{lead_minutes}",
+                })
+                subscriptions = PushSubscription.objects.filter(user=reminder.user)
+                for subscription in subscriptions.iterator():
+                    try:
+                        webpush(
+                            subscription_info={
+                                "endpoint": subscription.endpoint,
+                                "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                            },
+                            data=payload,
+                            vapid_private_key=private_key,
+                            vapid_claims={"sub": subject},
+                        )
+                        sent += 1
+                    except WebPushException as exc:
+                        status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                        if status_code in (404, 410):
+                            subscription.delete()
+                        else:
+                            failed += 1
+                            logger.warning("Push delivery failed for subscription %s: %s", subscription.pk, exc)
+                    except Exception:
+                        failed += 1
+                        logger.exception("Unexpected push delivery failure for subscription %s", subscription.pk)
+        return Response({"sent": sent, "failed": failed})
