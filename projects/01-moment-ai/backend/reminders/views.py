@@ -90,6 +90,34 @@ class ConfirmReminderDraftsView(APIView):
 
         serializer = ReminderSerializer(data=normalised, many=True)
         serializer.is_valid(raise_exception=True)
+
+        # Prevent accidental duplicates regardless of category. A reminder is
+        # considered a duplicate when its normalized title and exact scheduled
+        # datetime already exist for this user, or repeat within this batch.
+        def duplicate_key(title, remind_at):
+            normalized_title = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
+            return (normalized_title, remind_at)
+
+        existing_keys = {
+            duplicate_key(item["title"], item["remind_at"])
+            for item in Reminder.objects.filter(user=request.user).values("title", "remind_at")
+        }
+        seen_keys = set()
+        duplicate_titles = []
+        for validated in serializer.validated_data:
+            key = duplicate_key(validated["title"], validated["remind_at"])
+            if key in existing_keys or key in seen_keys:
+                duplicate_titles.append(validated["title"])
+            seen_keys.add(key)
+        if duplicate_titles:
+            return Response(
+                {
+                    "error": "A matching reminder already exists. No reminders in this batch were saved.",
+                    "duplicates": duplicate_titles,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
         with transaction.atomic():
             saved = [
                 Reminder.objects.create(user=request.user, **validated)
