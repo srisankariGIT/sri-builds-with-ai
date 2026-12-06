@@ -260,3 +260,63 @@ input::placeholder,textarea::placeholder{color:#7f94ae}
   .reminders-sidebar{max-height:none;overflow:visible}
   .reminders-sidebar .reminder-list{max-height:none;overflow:visible}
 }
+
+
+/* Phase 2: clean white chat workspace and scrollbar-free reminder list */
+.chat-agent{
+  background:#fff!important;
+  color:#172b43!important;
+  border:1px solid #dce8f5!important;
+  box-shadow:0 10px 32px #061a3020;
+}
+.chat-agent-heading h4{color:#102b49!important}
+.chat-transcript{
+  background:#fff!important;
+  color:#18324e!important;
+  border:1px solid #dce6f0!important;
+  max-height:420px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#c4d4e5 #f5f8fc;
+}
+.assistant-bubble{background:#eef5fc!important;color:#18324e!important}
+.assistant-bubble span{color:#52708e!important}
+.user-bubble{background:#1769aa!important;color:#fff!important}
+.chat-composer textarea{
+  background:#fff!important;
+  color:#18324e!important;
+  border:1px solid #cbd9e8!important;
+}
+.chat-composer textarea::placeholder{color:#8295aa!important}
+.chat-draft-card{background:#f4f8fd!important;border-color:#d5e4f3!important}
+.chat-draft-card>strong{color:#12375b!important}
+.chat-draft-card>p,.chat-draft-meta{color:#526b84!important}
+.reminders-sidebar{
+  position:static!important;
+  display:block!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:clip!important;
+}
+.reminders-sidebar .reminder-list{
+  display:block!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:clip!important;
+  scrollbar-width:none!important;
+}
+.reminders-sidebar .reminder-list::-webkit-scrollbar,
+.reminders-sidebar::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.reminders-sidebar .filter-row{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  overflow:clip!important;
+  white-space:normal!important;
+  scrollbar-width:none!important;
+}
+.reminders-sidebar .reminder{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.reminders-sidebar .reminder-copy{min-width:0!important;overflow-wrap:anywhere}
