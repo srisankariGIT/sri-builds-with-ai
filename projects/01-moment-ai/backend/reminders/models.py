@@ -19,3 +19,26 @@ class Reminder(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PushSubscription(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions")
+    endpoint = models.URLField(max_length=2000, unique=True)
+    p256dh = models.CharField(max_length=255)
+    auth = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Push subscription for user {self.user_id}"
+
+
+class ReminderNotification(models.Model):
+    reminder = models.ForeignKey(Reminder, on_delete=models.CASCADE, related_name="notification_deliveries")
+    lead_minutes = models.PositiveSmallIntegerField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("reminder", "lead_minutes"), name="unique_reminder_notification_offset")
+        ]
