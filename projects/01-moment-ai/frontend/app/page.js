@@ -147,12 +147,12 @@ export default function Home() {
           message: messageText,
           history,
           last_saved_reminder_id: chatLastSavedReminderId,
-          pending_draft: chatDraft ? {
+          pending_drafts: chatDrafts.length ? chatDrafts.map(({ title, description, category, remind_at }) => ({ title, description, category, remind_at })) : (chatDraft ? [{
             title: chatDraft.title,
             description: chatDraft.description,
             category: chatDraft.category,
             remind_at: chatDraft.remind_at,
-          } : null,
+          }] : []),
         }),
       });
       setChatMessages((current) => [
@@ -161,8 +161,11 @@ export default function Home() {
         { role: "assistant", content: result.message || "Let's add a little more detail." },
       ]);
       setChatInput("");
-      if (result.draft) {
-        setChatDraft({ ...result.draft, _action: result.action || "create", _targetId: result.target_reminder_id || null });
+      const returnedDrafts = Array.isArray(result.drafts) ? result.drafts : (result.draft ? [result.draft] : []);
+      if (returnedDrafts.length) {
+        const prepared = returnedDrafts.map((draft) => ({ ...draft, _action: result.action || "create", _targetId: result.target_reminder_id || null }));
+        setChatDrafts(prepared);
+        setChatDraft(prepared.length === 1 ? prepared[0] : null);
       }
     } catch (err) {
       setError(err.message);
