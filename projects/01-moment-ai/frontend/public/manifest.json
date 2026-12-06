@@ -1,0 +1,18 @@
+{
+  "name": "MOMent AI",
+  "short_name": "MOMent AI",
+  "description": "Your family, thoughtfully organised.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8fa",
+  "theme_color": "#420516",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
