@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import NotificationSettings from "../components/NotificationSettings";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
 const categories = ["Family", "Kids", "Work", "Health", "Personal", "Other"];
@@ -355,6 +356,7 @@ export default function Home() {
                   <div><span className="eyebrow muted">YOUR PERSONAL ASSISTANT</span><h4>MOMent AI</h4></div>
                   <button type="button" className="chat-new-btn" onClick={startNewChat} disabled={chatBusy}>＋ New chat</button>
                 </div>
+                <NotificationSettings token={token} />
                 <div className="chat-transcript chat-transcript-main" aria-live="polite">
                   {chatMessages.map((item, index) => (
                     <div className={item.role === "user" ? "chat-bubble user-bubble" : "chat-bubble assistant-bubble"} key={index}>
