@@ -20,3 +20,11 @@ services:
         value: moment-ai-api-7l3t.onrender.com,moment-ai-api.onrender.com
       - key: CORS_ALLOWED_ORIGINS
         value: https://moment-rmt43v9kn-srisankarigit.vercel.app
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:support@moment-ai.app
+      - key: PUSH_CRON_SECRET
+        sync: false
