@@ -1,4 +1,3 @@
-import json
 import os
 from datetime import timedelta
 from unittest.mock import patch
@@ -69,7 +68,7 @@ class PushDispatchTests(TestCase):
             user=self.user,
             title="School bag",
             category="Kids",
-            remind_at=timezone.now() + timedelta(minutes=14),
+            remind_at=timezone.now() + timedelta(minutes=10),
         )
 
     @override_settings(ROOT_URLCONF="config.urls")
@@ -80,9 +79,10 @@ class PushDispatchTests(TestCase):
         "VAPID_SUBJECT": "mailto:test@example.com",
     })
     @patch("pywebpush.webpush")
-    def test_dispatch_sends_due_offsets_once(self, send_push):
+    def test_dispatch_sends_one_ten_minute_alert_once(self, send_push):
         client = APIClient()
-        with patch("reminders.push_views.timezone.now", return_value=self.reminder.remind_at - timedelta(minutes=14)):
+        check_time = self.reminder.remind_at - timedelta(minutes=10)
+        with patch("reminders.push_views.timezone.now", return_value=check_time):
             response = client.post(
                 "/api/reminders/notifications/dispatch/",
                 HTTP_X_CRON_SECRET="test-cron-secret",
@@ -90,14 +90,39 @@ class PushDispatchTests(TestCase):
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(send_push.call_count, 1)
-        self.assertTrue(ReminderNotification.objects.filter(reminder=self.reminder, lead_minutes=15).exists())
-        with patch("reminders.push_views.timezone.now", return_value=self.reminder.remind_at - timedelta(minutes=14)):
+        self.assertTrue(ReminderNotification.objects.filter(reminder=self.reminder, lead_minutes=10).exists())
+        self.assertEqual(
+            ReminderNotification.objects.filter(reminder=self.reminder).values_list("lead_minutes", flat=True).get(),
+            10,
+        )
+        with patch("reminders.push_views.timezone.now", return_value=check_time):
             client.post(
                 "/api/reminders/notifications/dispatch/",
                 HTTP_X_CRON_SECRET="test-cron-secret",
                 format="json",
             )
         self.assertEqual(send_push.call_count, 1)
+        self.assertEqual(ReminderNotification.objects.filter(reminder=self.reminder).count(), 1)
+
+    @override_settings(ROOT_URLCONF="config.urls")
+    @patch.dict(os.environ, {
+        "PUSH_CRON_SECRET": "test-cron-secret",
+        "VAPID_PUBLIC_KEY": "test-public",
+        "VAPID_PRIVATE_KEY": "test-private",
+    })
+    @patch("pywebpush.webpush")
+    def test_dispatch_does_not_send_if_ten_minute_mark_was_missed(self, send_push):
+        client = APIClient()
+        late_check = self.reminder.remind_at - timedelta(minutes=2)
+        with patch("reminders.push_views.timezone.now", return_value=late_check):
+            response = client.post(
+                "/api/reminders/notifications/dispatch/",
+                HTTP_X_CRON_SECRET="test-cron-secret",
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(send_push.call_count, 0)
+        self.assertFalse(ReminderNotification.objects.filter(reminder=self.reminder).exists())
 
     @patch.dict(os.environ, {"PUSH_CRON_SECRET": "test-cron-secret"})
     def test_dispatch_rejects_invalid_secret(self):
