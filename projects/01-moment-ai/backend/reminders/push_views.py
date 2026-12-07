@@ -5,7 +5,6 @@ import os
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -74,59 +73,60 @@ class DispatchDueNotificationsView(APIView):
         now = timezone.now()
         sent = 0
         failed = 0
-        # The scheduler runs every five minutes. A small grace window prevents
-        # duplicate sends while tolerating ordinary GitHub Actions scheduling delay.
+        # The background check runs every five minutes; this grace window
+        # tolerates scheduler delay while keeping delivery before reminder time.
         candidates = Reminder.objects.filter(
             is_completed=False,
             remind_at__gte=now - timedelta(minutes=20),
             remind_at__lte=now + timedelta(minutes=20),
         ).select_related("user")
         for reminder in candidates.iterator():
-            for lead_minutes in (15, 10, 5, 0):
-                due_at = reminder.remind_at - timedelta(minutes=lead_minutes)
-                if due_at > now or due_at < now - timedelta(minutes=7):
-                    continue
-                try:
-                    with transaction.atomic():
-                        ReminderNotification.objects.create(reminder=reminder, lead_minutes=lead_minutes)
-                except IntegrityError:
-                    continue
+            # MOMent AI sends exactly one alert, 10 minutes before the reminder.
+            lead_minutes = 10
+            due_at = reminder.remind_at - timedelta(minutes=lead_minutes)
+            if due_at > now or due_at < now - timedelta(minutes=7):
+                continue
+            try:
+                with transaction.atomic():
+                    ReminderNotification.objects.create(reminder=reminder, lead_minutes=lead_minutes)
+            except IntegrityError:
+                continue
 
-                payload = json.dumps({
-                    "title": "MOMent AI reminder",
-                    "body": reminder.title,
-                    "url": "/",
-                    "tag": f"moment-reminder-{reminder.id}-{lead_minutes}",
-                })
-                subscriptions = PushSubscription.objects.filter(user=reminder.user)
-                successful_deliveries = 0
-                for subscription in subscriptions.iterator():
-                    try:
-                        webpush(
-                            subscription_info={
-                                "endpoint": subscription.endpoint,
-                                "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
-                            },
-                            data=payload,
-                            vapid_private_key=private_key,
-                            vapid_claims={"sub": subject},
-                        )
-                        sent += 1
-                        successful_deliveries += 1
-                    except WebPushException as exc:
-                        status_code = getattr(getattr(exc, "response", None), "status_code", None)
-                        if status_code in (404, 410):
-                            subscription.delete()
-                        else:
-                            failed += 1
-                            logger.warning("Push delivery failed for subscription %s: %s", subscription.pk, exc)
-                    except Exception:
+            payload = json.dumps({
+                "title": "MOMent AI reminder",
+                "body": reminder.title,
+                "url": "/",
+                "tag": f"moment-reminder-{reminder.id}-{lead_minutes}",
+            })
+            subscriptions = PushSubscription.objects.filter(user=reminder.user)
+            successful_deliveries = 0
+            for subscription in subscriptions.iterator():
+                try:
+                    webpush(
+                        subscription_info={
+                            "endpoint": subscription.endpoint,
+                            "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                        },
+                        data=payload,
+                        vapid_private_key=private_key,
+                        vapid_claims={"sub": subject},
+                    )
+                    sent += 1
+                    successful_deliveries += 1
+                except WebPushException as exc:
+                    status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                    if status_code in (404, 410):
+                        subscription.delete()
+                    else:
                         failed += 1
-                        logger.exception("Unexpected push delivery failure for subscription %s", subscription.pk)
-                # Keep the idempotency marker only after at least one device
-                # accepted the notification. Otherwise a later cron run retries.
-                if successful_deliveries == 0:
-                    ReminderNotification.objects.filter(
-                        reminder=reminder, lead_minutes=lead_minutes
-                    ).delete()
+                        logger.warning("Push delivery failed for subscription %s: %s", subscription.pk, exc)
+                except Exception:
+                    failed += 1
+                    logger.exception("Unexpected push delivery failure for subscription %s", subscription.pk)
+            # Keep the idempotency marker only after at least one device
+            # accepted the notification. Otherwise a later background check retries.
+            if successful_deliveries == 0:
+                ReminderNotification.objects.filter(
+                    reminder=reminder, lead_minutes=lead_minutes
+                ).delete()
         return Response({"sent": sent, "failed": failed})
