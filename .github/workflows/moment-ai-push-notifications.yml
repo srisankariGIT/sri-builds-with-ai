@@ -2,6 +2,8 @@ name: MOMent AI reminder notifications
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
 
 jobs:
   dispatch:
@@ -19,4 +21,4 @@ jobs:
           curl --fail-with-body --silent --show-error \
             --request POST \
             --header "X-Cron-Secret: $PUSH_CRON_SECRET" \
-            "$API_URL/api/reminders/notifications/dispatch/"
+            "$API_URL/reminders/notifications/dispatch/"
