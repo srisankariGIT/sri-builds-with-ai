@@ -2,35 +2,55 @@
 
 Django REST Framework API for Food Plate AI.
 
-## Local setup
+## Local setup (Windows PowerShell)
 
 Use Python 3.11 or newer.
 
-1. Create and activate a virtual environment.
-2. Install dependencies:
+1. Open PowerShell in this `backend` folder.
+2. Create a virtual environment:
 
-   ```bash
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+3. Install dependencies:
+
+   ```powershell
+   python -m pip install --upgrade pip
    pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and set a secure `DJANGO_SECRET_KEY`.
-4. Set `DATABASE_URL` to a PostgreSQL connection string. If it is omitted, SQLite is used only as a temporary local-development fallback.
-5. Run checks and migrations:
+4. Copy the example environment file and edit `.env`:
 
-   ```bash
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Set a private, randomly generated `DJANGO_SECRET_KEY`. For PostgreSQL, set `DATABASE_URL` to your own connection string. Do not share or commit your real `.env` file.
+
+5. Run checks, tests and migrations:
+
+   ```powershell
    python manage.py check
+   python manage.py test
    python manage.py migrate
+   ```
+
+6. Start the development server:
+
+   ```powershell
    python manage.py runserver
    ```
 
-6. Open `http://127.0.0.1:8000/api/health/`.
+7. Open `http://127.0.0.1:8000/api/health/`.
 
-The health endpoint checks both the API process and database connectivity. A successful PostgreSQL setup returns `database: connected`.
+The health endpoint checks both the API process and database connectivity. A successful database check returns `database: connected`.
 
-## Environment variables
+## Database configuration
 
-See `.env.example`. Never commit real secrets or database credentials.
+If `DATABASE_URL` is omitted, SQLite is used only as a temporary local-development fallback so the starter project can run before PostgreSQL is configured. Set `DATABASE_URL` to PostgreSQL for the intended application setup and all deployed environments.
 
 ## Deployment note
 
-Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and a PostgreSQL `DATABASE_URL` in the hosting provider's environment settings before production deployment.
+Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and a PostgreSQL `DATABASE_URL` in the hosting provider's environment settings before production deployment. Never commit credentials or secrets.
