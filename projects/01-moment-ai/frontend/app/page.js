@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Script from "next/script";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 const categories = ["Family", "Kids", "Work", "Health", "Personal", "Other"];
 const emptyForm = { title: "", description: "", category: "Family", remind_at: "" };
 
@@ -129,6 +131,30 @@ export default function Home() {
       setMessage(authMode === "register" ? "Your account is ready. Welcome!" : "Welcome back!");
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
+  }
+
+
+  async function handleGoogleCredential(response) {
+    if (!response?.credential || busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const data = await request("/auth/google/", { method: "POST", body: JSON.stringify({ credential: response.credential }) }, "");
+      window.localStorage.setItem("moment_access", data.access);
+      window.localStorage.setItem("moment_refresh", data.refresh);
+      setToken(data.access);
+      await loadDashboard(data.access);
+      setMessage("Signed in with Google. Welcome!");
+    } catch (err) { setError(err.message || "Google sign-in failed. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  function initializeGoogleSignIn() {
+    if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id) return;
+    const target = document.getElementById("google-signin-button");
+    if (!target || target.dataset.initialized === "true") return;
+    window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+    window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", shape: "rectangular", text: "continue_with", width: 320 });
+    target.dataset.initialized = "true";
   }
 
   async function sendChatMessage(event) {
@@ -317,6 +343,7 @@ export default function Home() {
           <span className="eyebrow muted">WELCOME TO MOMENT AI</span>
           <h2>{authMode === "login" ? "A calmer day starts here." : "Create your space."}</h2>
           <p className="subcopy">{authMode === "login" ? "Sign in to see what your family has planned." : "Set up your account and make room for what matters."}</p>
+          {GOOGLE_CLIENT_ID && <><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={initializeGoogleSignIn} /><div className="google-signin-area"><div id="google-signin-button" /></div><div className="auth-divider"><span>or continue with email</span></div></>}
           <form onSubmit={submitAuth} className="stack-form">
             {authMode === "register" && <>
               <label>Your name<input value={auth.first_name} onChange={(e) => setAuth({ ...auth, first_name: e.target.value })} placeholder="Your name" /></label>
