@@ -85,8 +85,8 @@ class DispatchDueNotificationsView(APIView):
             remind_at__lte=now + timedelta(minutes=20),
         ).select_related("user")
         candidate_count = candidates.count()
-        logger.info(
-            "Push dispatch started: now=%s candidate_reminders=%s",
+        logger.warning(
+            "PUSH_DIAGNOSTIC dispatch_started now=%s candidate_reminders=%s",
             now.isoformat(), candidate_count,
         )
         for reminder in candidates.iterator():
@@ -169,5 +169,5 @@ class DispatchDueNotificationsView(APIView):
             "reminders_without_subscriptions": reminders_without_subscriptions,
             "expired_subscriptions": expired_subscriptions,
         }
-        logger.info("Push dispatch completed: %s", result)
+        logger.warning("PUSH_DIAGNOSTIC dispatch_completed: %s", result)
         return Response(result)
