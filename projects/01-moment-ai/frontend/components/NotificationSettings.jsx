@@ -70,6 +70,24 @@ export default function NotificationSettings({ token }) {
     }
   }
 
+
+  async function sendTestNotification() {
+    setBusy(true); setNote("");
+    try {
+      const response = await fetch(`${API}/reminders/notifications/test/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Test notification could not be sent.");
+      setNote("Test notification sent to the push service. Check whether it appeared on this device.");
+    } catch (error) {
+      setNote(error.message || "Could not send the test notification.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function disableNotifications() {
     setBusy(true); setNote("");
     try {
@@ -99,7 +117,10 @@ export default function NotificationSettings({ token }) {
         <span>{state === "enabled" ? "Push notifications enabled" : state === "loading" ? "Checking device…" : "Get reminder alerts here"}</span>
       </div>
       {state === "enabled" ? (
-        <button className="quiet-btn notification-toggle" type="button" onClick={disableNotifications} disabled={busy}>{busy ? "Please wait…" : "Turn off"}</button>
+        <>
+          <button className="quiet-btn notification-toggle" type="button" onClick={disableNotifications} disabled={busy}>{busy ? "Please wait…" : "Turn off"}</button>
+          <button className="primary-btn notification-toggle" type="button" onClick={sendTestNotification} disabled={busy}>{busy ? "Sending…" : "Send test notification"}</button>
+        </>
       ) : (
         <button className="primary-btn notification-toggle" type="button" onClick={enableNotifications} disabled={busy || state === "loading"}>{busy ? "Enabling…" : "Enable notifications"}</button>
       )}
