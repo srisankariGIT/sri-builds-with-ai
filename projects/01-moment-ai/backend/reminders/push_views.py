@@ -73,6 +73,10 @@ class DispatchDueNotificationsView(APIView):
         now = timezone.now()
         sent = 0
         failed = 0
+        due_reminders = 0
+        subscriptions_checked = 0
+        reminders_without_subscriptions = 0
+        expired_subscriptions = 0
         # The background check runs every five minutes; this grace window
         # tolerates scheduler delay while keeping delivery before reminder time.
         candidates = Reminder.objects.filter(
@@ -80,12 +84,18 @@ class DispatchDueNotificationsView(APIView):
             remind_at__gte=now - timedelta(minutes=20),
             remind_at__lte=now + timedelta(minutes=20),
         ).select_related("user")
+        candidate_count = candidates.count()
+        logger.info(
+            "Push dispatch started: now=%s candidate_reminders=%s",
+            now.isoformat(), candidate_count,
+        )
         for reminder in candidates.iterator():
             # MOMent AI sends exactly one alert, 10 minutes before the reminder.
             lead_minutes = 10
             due_at = reminder.remind_at - timedelta(minutes=lead_minutes)
             if due_at > now or due_at < now - timedelta(minutes=7):
                 continue
+            due_reminders += 1
             try:
                 with transaction.atomic():
                     ReminderNotification.objects.create(reminder=reminder, lead_minutes=lead_minutes)
@@ -99,8 +109,21 @@ class DispatchDueNotificationsView(APIView):
                 "tag": f"moment-reminder-{reminder.id}-{lead_minutes}",
             })
             subscriptions = PushSubscription.objects.filter(user=reminder.user)
+            subscription_count = subscriptions.count()
+            if subscription_count == 0:
+                reminders_without_subscriptions += 1
+                logger.warning(
+                    "Push reminder is due but has no registered subscriptions: reminder_id=%s",
+                    reminder.pk,
+                )
+            else:
+                logger.info(
+                    "Push reminder is due: reminder_id=%s subscriptions=%s",
+                    reminder.pk, subscription_count,
+                )
             successful_deliveries = 0
             for subscription in subscriptions.iterator():
+                subscriptions_checked += 1
                 try:
                     webpush(
                         subscription_info={
@@ -116,10 +139,18 @@ class DispatchDueNotificationsView(APIView):
                 except WebPushException as exc:
                     status_code = getattr(getattr(exc, "response", None), "status_code", None)
                     if status_code in (404, 410):
+                        expired_subscriptions += 1
+                        logger.warning(
+                            "Push subscription expired: subscription_id=%s status=%s",
+                            subscription.pk, status_code,
+                        )
                         subscription.delete()
                     else:
                         failed += 1
-                        logger.warning("Push delivery failed for subscription %s: %s", subscription.pk, exc)
+                        logger.warning(
+                            "Push delivery failed: subscription_id=%s status=%s",
+                            subscription.pk, status_code,
+                        )
                 except Exception:
                     failed += 1
                     logger.exception("Unexpected push delivery failure for subscription %s", subscription.pk)
@@ -129,4 +160,14 @@ class DispatchDueNotificationsView(APIView):
                 ReminderNotification.objects.filter(
                     reminder=reminder, lead_minutes=lead_minutes
                 ).delete()
-        return Response({"sent": sent, "failed": failed})
+        result = {
+            "sent": sent,
+            "failed": failed,
+            "candidate_reminders": candidate_count,
+            "due_reminders": due_reminders,
+            "subscriptions_checked": subscriptions_checked,
+            "reminders_without_subscriptions": reminders_without_subscriptions,
+            "expired_subscriptions": expired_subscriptions,
+        }
+        logger.info("Push dispatch completed: %s", result)
+        return Response(result)
