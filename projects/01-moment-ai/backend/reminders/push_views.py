@@ -51,6 +51,57 @@ class PushSubscriptionView(APIView):
         return Response({"enabled": request.user.push_subscriptions.exists()})
 
 
+class TestPushNotificationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        public_key = os.getenv("VAPID_PUBLIC_KEY", "")
+        private_key = os.getenv("VAPID_PRIVATE_KEY", "")
+        subject = os.getenv("VAPID_SUBJECT", "mailto:support@moment-ai.app")
+        if not public_key or not private_key:
+            return Response({"error": "Push delivery is not configured on the server."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        subscriptions = PushSubscription.objects.filter(user=request.user)
+        if not subscriptions.exists():
+            return Response({"error": "This account has no saved push subscription. Enable notifications on this device first."}, status=status.HTTP_400_BAD_REQUEST)
+
+        from pywebpush import WebPushException, webpush
+
+        payload = json.dumps({
+            "title": "MOMent AI test notification",
+            "body": "Great! Push notifications are reaching this device.",
+            "url": "/",
+            "tag": "moment-ai-push-test",
+        })
+        sent = 0
+        failed = 0
+        for subscription in subscriptions.iterator():
+            try:
+                webpush(
+                    subscription_info={
+                        "endpoint": subscription.endpoint,
+                        "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
+                    },
+                    data=payload,
+                    vapid_private_key=private_key,
+                    vapid_claims={"sub": subject},
+                )
+                sent += 1
+            except WebPushException as exc:
+                status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                if status_code in (404, 410):
+                    subscription.delete()
+                failed += 1
+                logger.warning("Push test delivery failed: subscription_id=%s status=%s", subscription.pk, status_code)
+            except Exception:
+                failed += 1
+                logger.exception("Unexpected push test delivery failure for subscription %s", subscription.pk)
+
+        if sent:
+            return Response({"sent": sent, "failed": failed, "message": "Test push accepted by the push service."})
+        return Response({"sent": 0, "failed": failed, "error": "The push service could not deliver the test notification. Check the server logs."}, status=status.HTTP_502_BAD_GATEWAY)
+
+
 @method_decorator(csrf_exempt, name="dispatch")
 class DispatchDueNotificationsView(APIView):
     authentication_classes = []
