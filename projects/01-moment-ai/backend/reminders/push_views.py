@@ -96,10 +96,19 @@ class DispatchDueNotificationsView(APIView):
             if due_at > now or due_at < now - timedelta(minutes=7):
                 continue
             due_reminders += 1
+            registered_subscriptions = PushSubscription.objects.filter(user=reminder.user).count()
+            logger.warning(
+                "PUSH_DIAGNOSTIC reminder_due reminder_id=%s registered_subscriptions=%s lead_minutes=%s",
+                reminder.pk, registered_subscriptions, lead_minutes,
+            )
             try:
                 with transaction.atomic():
                     ReminderNotification.objects.create(reminder=reminder, lead_minutes=lead_minutes)
             except IntegrityError:
+                logger.warning(
+                    "PUSH_DIAGNOSTIC duplicate_notification_marker reminder_id=%s lead_minutes=%s registered_subscriptions=%s",
+                    reminder.pk, lead_minutes, registered_subscriptions,
+                )
                 continue
 
             payload = json.dumps({
