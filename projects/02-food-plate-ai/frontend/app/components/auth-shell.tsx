@@ -1,0 +1,10 @@
+"use client";
+import Link from "next/link";
+import { ReactNode } from "react";
+import { ArrowLeft, Leaf, ShieldCheck, Sparkles } from "lucide-react";
+import "../auth.css";
+
+export function AuthShell({title,subtitle,children,footer}:{title:string;subtitle:string;children:ReactNode;footer:ReactNode}) {
+ return <main className="auth-page"><section className="auth-visual"><Link href="/" className="auth-brand"><span><Leaf size={21}/></span><b>food plate<em>ai</em></b></Link><div className="auth-message"><span className="auth-kicker"><Sparkles size={14}/> A HEALTHIER EVERYDAY STARTS HERE</span><h1>Good food.<br/><i>Clearer choices.</i><br/>More confident you.</h1><p>Understand what is on your plate, build nourishing habits, and make food choices that feel right for your everyday life.</p><div className="auth-plate"><div className="auth-food auth-rice"/><div className="auth-food auth-greens"/><div className="auth-food auth-curry"/><div className="auth-food auth-protein"/></div><div className="auth-visual-note"><ShieldCheck size={15}/> Your food journey, in your hands.</div></div><div className="auth-visual-bottom">NOURISH YOUR DAY · ONE PLATE AT A TIME</div></section><section className="auth-form-side"><Link href="/" className="auth-back"><ArrowLeft size={15}/> Back to preview</Link><div className="auth-form-wrap"><div className="auth-mobile-brand"><span><Leaf size={18}/></span> food plate<em>ai</em></div><div className="auth-heading"><span className="auth-kicker">WELCOME TO FOOD PLATE AI</span><h2>{title}</h2><p>{subtitle}</p></div>{children}<div className="auth-footer">{footer}</div><div className="auth-legal">By continuing, you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</div></div></section></main>
+}
+export function Field({label,type="text",placeholder,autoComplete}:{label:string;type?:string;placeholder:string;autoComplete?:string}) { return <label className="auth-field"><span>{label}</span><input type={type} placeholder={placeholder} autoComplete={autoComplete} required/></label>; }
