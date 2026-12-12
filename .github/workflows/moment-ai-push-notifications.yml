@@ -1,0 +1,29 @@
+name: MOMent AI reminder notifications
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+concurrency:
+  group: moment-ai-reminder-notifications
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send due reminder notifications
+        env:
+          PUSH_CRON_SECRET: ${{ secrets.MOMENT_AI_PUSH_CRON_SECRET }}
+          API_URL: ${{ secrets.MOMENT_AI_API_URL }}
+        run: |
+          if [ -z "$PUSH_CRON_SECRET" ] || [ -z "$API_URL" ]; then
+            echo "Missing MOMENT_AI_PUSH_CRON_SECRET or MOMENT_AI_API_URL repository secrets."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --request POST \
+            --header "X-Cron-Secret: $PUSH_CRON_SECRET" \
+            "${API_URL%/}/api/reminders/notifications/dispatch/"
