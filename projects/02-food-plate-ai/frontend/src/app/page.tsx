@@ -16,6 +16,18 @@ type Food = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
 
+const pillars = [
+  { icon: "🥗", title: "Indian meals, understood", text: "Built around familiar everyday foods, home cooking and regional variety." },
+  { icon: "⚖️", title: "Portions matter", text: "Review food portions and preparation details before nutrition is calculated." },
+  { icon: "🧮", title: "Numbers you can trust", text: "Nutrition totals come from reviewed food references and transparent calculations." },
+];
+
+const steps = [
+  { n: "01", title: "Choose your meal", text: "Start with breakfast, lunch, dinner or a snack." },
+  { n: "02", title: "Review each food", text: "Confirm the food, preparation and portion so the details make sense." },
+  { n: "03", title: "See the nutrition", text: "Understand the estimated energy and nutrients in your meal." },
+];
+
 export default function Home() {
   const [query, setQuery] = useState("");
   const [foods, setFoods] = useState<Food[]>([]);
@@ -31,7 +43,7 @@ export default function Home() {
     }
     if (!API_BASE) {
       setFoods([]);
-      setMessage("The food catalogue will be available once the Food Plate AI API is connected.");
+      setMessage("The food catalogue will appear here once the Food Plate AI API is connected.");
       return;
     }
     setLoading(true);
@@ -53,74 +65,115 @@ export default function Home() {
 
   return (
     <main className="min-h-screen overflow-hidden">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
         <a href="#" className="flex items-center gap-3" aria-label="Food Plate AI home">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-lime text-xl font-black text-ink">F</span>
-          <span className="text-lg font-bold tracking-tight">Food Plate <span className="text-lime">AI</span></span>
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lime text-xl font-black text-ink shadow-glow">F<span className="text-sm">+</span></span>
+          <span className="text-lg font-extrabold tracking-tight">Food Plate <span className="text-lime">AI</span><span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[.25em] text-slate-500">Eat aware. Live well.</span></span>
         </a>
-        <span className="rounded-full border border-white/10 px-4 py-2 text-xs font-semibold tracking-wide text-slate-300">A SRI BUILDS WITH AI PROJECT</span>
+        <div className="hidden items-center gap-8 text-sm text-slate-300 md:flex">
+          <a href="#how-it-works" className="transition hover:text-lime">How it works</a>
+          <a href="#food-search" className="transition hover:text-lime">Food explorer</a>
+          <a href="#our-approach" className="transition hover:text-lime">Our approach</a>
+        </div>
+        <a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
       </nav>
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-20 pt-10 lg:grid-cols-[1.1fr_.9fr] lg:px-10 lg:pb-28 lg:pt-16">
-        <div>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-lime/20 bg-lime/5 px-4 py-2 text-sm text-mint">
-            <span className="h-2 w-2 rounded-full bg-lime" /> Built for everyday Indian meals
+      <section className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 pb-20 pt-12 lg:grid-cols-[1.05fr_.95fr] lg:px-10 lg:pb-28 lg:pt-20">
+        <div className="pointer-events-none absolute -left-40 top-10 h-80 w-80 rounded-full bg-lime/10 blur-[100px]" />
+        <div className="relative z-10">
+          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-lime/20 bg-lime/[0.07] px-4 py-2 text-xs font-semibold tracking-wide text-mint">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-lime" /> A fresh way to understand everyday food
           </div>
-          <h1 className="max-w-3xl text-5xl font-black leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
-            Know your food.<br /><span className="text-lime">Own your health.</span>
+          <h1 className="max-w-3xl text-5xl font-black leading-[1.06] tracking-tight sm:text-6xl lg:text-[4.5rem]">
+            Your plate has a story.<br /><span className="bg-gradient-to-r from-lime to-emerald-300 bg-clip-text text-transparent">Let’s read it.</span>
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-8 text-slate-300">
-            Understand what is on your plate, make sense of nutrition, and build healthier everyday habits — one meal at a time.
+            Explore the food you eat, understand portions and make nutrition feel simpler — with an Indian-food-first experience for everyday life.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3 text-sm text-slate-300">
-            <span className="rounded-full bg-white/[0.06] px-4 py-2">Indian food focus</span>
-            <span className="rounded-full bg-white/[0.06] px-4 py-2">Family-friendly</span>
-            <span className="rounded-full bg-white/[0.06] px-4 py-2">Free MVP</span>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <a href="#food-search" className="rounded-xl bg-lime px-6 py-4 text-sm font-extrabold text-ink shadow-glow transition hover:-translate-y-0.5 hover:bg-mint">Explore the food catalogue <span aria-hidden="true">→</span></a>
+            <a href="#how-it-works" className="rounded-xl border border-white/15 px-6 py-4 text-sm font-bold text-white transition hover:border-lime/50">See how it works</a>
+          </div>
+          <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-xs font-medium text-slate-400">
+            <span>✳ Indian food focus</span><span>✳ Family-friendly direction</span><span>✳ Free MVP</span>
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-md">
-          <div className="absolute inset-8 rounded-full bg-lime/10 blur-3xl" />
-          <div className="relative rounded-[2rem] border border-white/10 bg-panel/90 p-7 shadow-glow">
+        <div className="relative mx-auto w-full max-w-lg">
+          <div className="absolute inset-10 rounded-full bg-lime/10 blur-3xl" />
+          <div className="relative rotate-1 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#142b3c] to-[#0b1929] p-5 shadow-2xl sm:p-7">
             <div className="flex items-center justify-between">
-              <div><p className="text-sm text-slate-400">A balanced plate</p><h2 className="mt-1 text-xl font-bold">A little of everything</h2></div>
-              <span className="rounded-full bg-lime/10 px-3 py-1 text-xs font-semibold text-lime">The basics</span>
+              <div><p className="text-xs font-semibold uppercase tracking-[.2em] text-slate-400">The everyday plate</p><h2 className="mt-1 text-xl font-bold">A colourful balance</h2></div>
+              <span className="rounded-full border border-lime/20 bg-lime/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-lime">Plate guide</span>
             </div>
-            <div className="mx-auto my-8 grid aspect-square max-w-[270px] grid-cols-2 gap-2 rounded-full border-[10px] border-slate-500/30 bg-slate-800 p-2 shadow-2xl">
-              <div className="grid place-items-center rounded-tl-full rounded-br-lg bg-[#7FAE43] text-center text-sm font-bold text-ink">Vegetables<br />½ plate</div>
-              <div className="grid place-items-center rounded-tr-full rounded-bl-lg bg-[#E9B95B] text-center text-sm font-bold text-ink">Grains<br />¼ plate</div>
-              <div className="grid place-items-center rounded-bl-full rounded-tr-lg bg-[#E98A61] text-center text-sm font-bold text-ink">Protein<br />¼ plate</div>
-              <div className="grid place-items-center rounded-br-full rounded-tl-lg bg-[#91B8D5] text-center text-sm font-bold text-ink">Make it<br />your meal</div>
+            <div className="relative mx-auto my-7 aspect-square max-w-[310px] rounded-full border-[12px] border-[#dbe6df]/15 bg-[#e6eee6] p-2 shadow-[0_25px_70px_rgba(0,0,0,.4)]">
+              <div className="grid h-full grid-cols-2 grid-rows-2 gap-1.5 overflow-hidden rounded-full">
+                <div className="flex flex-col items-center justify-center rounded-tl-full bg-gradient-to-br from-[#a5d65d] to-[#4d913e] p-3 text-center text-ink"><span className="text-3xl">🥬</span><b className="mt-1 text-sm">Vegetables</b><small className="text-[10px] font-semibold">½ plate</small></div>
+                <div className="flex flex-col items-center justify-center rounded-tr-full bg-gradient-to-br from-[#f5d17b] to-[#d99a3d] p-3 text-center text-ink"><span className="text-3xl">🍚</span><b className="mt-1 text-sm">Grains</b><small className="text-[10px] font-semibold">¼ plate</small></div>
+                <div className="flex flex-col items-center justify-center rounded-bl-full bg-gradient-to-br from-[#f29a73] to-[#cf654e] p-3 text-center text-ink"><span className="text-3xl">🫘</span><b className="mt-1 text-sm">Protein</b><small className="text-[10px] font-semibold">¼ plate</small></div>
+                <div className="flex flex-col items-center justify-center rounded-br-full bg-gradient-to-br from-[#a8cfe5] to-[#6d9cbd] p-3 text-center text-ink"><span className="text-3xl">🥛</span><b className="mt-1 text-sm">Dairy / alternatives</b><small className="text-[10px] font-semibold">As suitable</small></div>
+              </div>
             </div>
-            <p className="text-center text-xs leading-5 text-slate-400">A simple visual guide — not a personalised nutrition prescription.</p>
+            <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <div><p className="text-xs text-slate-400">Small choices add up</p><p className="mt-0.5 text-sm font-bold">Build awareness, one meal at a time.</p></div><span className="text-2xl">🌱</span>
+            </div>
+            <p className="mt-4 text-center text-[10px] leading-5 text-slate-500">Illustrative plate guide only. Individual needs and meal patterns vary.</p>
+          </div>
+          <div className="absolute -right-3 top-16 hidden rounded-2xl border border-lime/20 bg-[#102538] px-4 py-3 shadow-xl sm:block"><span className="text-lg">✨</span><p className="mt-1 text-xs font-bold">Make food make sense</p></div>
+          <div className="absolute -bottom-5 -left-5 hidden rounded-2xl border border-white/10 bg-[#102538] px-4 py-3 shadow-xl sm:block"><p className="text-[10px] uppercase tracking-wider text-slate-400">Designed around</p><p className="mt-1 text-sm font-bold text-lime">Real everyday meals</p></div>
+        </div>
+      </section>
+
+      <section className="border-y border-white/10 bg-[#0b1b2b]">
+        <div className="mx-auto grid max-w-7xl gap-4 px-6 py-7 sm:grid-cols-3 lg:px-10">
+          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">🍲</span><div><p className="text-sm font-bold">Food-first thinking</p><p className="text-xs text-slate-400">Familiar meals, not complicated rules</p></div></div>
+          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">🔎</span><div><p className="text-sm font-bold">Clear food references</p><p className="text-xs text-slate-400">Reviewable sources and preparation details</p></div></div>
+          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">💚</span><div><p className="text-sm font-bold">Made for everyday use</p><p className="text-xs text-slate-400">A simple, welcoming experience</p></div></div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
+        <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Simple by design</p><h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">From your plate to clearer insights.</h2><p className="mt-4 leading-7 text-slate-400">A thoughtful flow that keeps you involved at every step.</p></div>
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {steps.map((step, i) => <article key={step.n} className="group relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.015] p-7 transition hover:-translate-y-1 hover:border-lime/30"><span className="absolute -right-3 -top-8 text-8xl font-black text-white/[0.035]">{step.n}</span><div className="grid h-12 w-12 place-items-center rounded-2xl bg-lime text-sm font-black text-ink">{step.n}</div><h3 className="mt-7 text-xl font-bold">{step.title}</h3><p className="mt-3 leading-7 text-slate-400">{step.text}</p><div className="mt-7 h-1 w-12 rounded-full bg-lime/60 transition-all group-hover:w-20" /></article>)}
+        </div>
+      </section>
+
+      <section id="our-approach" className="bg-[#0b1b2b]">
+        <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
+          <div className="grid items-end gap-8 md:grid-cols-[1fr_.8fr]"><div><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Why Food Plate AI</p><h2 className="mt-4 max-w-xl text-3xl font-black tracking-tight sm:text-4xl">Nutrition should feel clear, not confusing.</h2></div><p className="max-w-lg leading-7 text-slate-400">We are building a practical companion that respects food variety, preparation methods and the importance of getting the details right.</p></div>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {pillars.map((item) => <article key={item.title} className="rounded-3xl border border-white/10 bg-[#102438] p-7"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime/10 text-3xl">{item.icon}</span><h3 className="mt-6 text-lg font-bold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p></article>)}
           </div>
         </div>
       </section>
 
-      <section id="food-search" className="border-y border-white/10 bg-[#0B1B2D]">
-        <div className="mx-auto max-w-5xl px-6 py-16 lg:px-10">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-bold uppercase tracking-[.2em] text-lime">Explore the food catalogue</p>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">Look up a food</h2>
-            <p className="mt-4 leading-7 text-slate-400">Search our verified reference foods. Nutrition values will only appear when a food record has been reviewed and approved.</p>
-          </div>
-          <form onSubmit={searchFoods} className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row">
+      <section id="food-search" className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-40 top-0 h-96 w-96 rounded-full bg-lime/[0.07] blur-[100px]" />
+        <div className="relative mx-auto max-w-5xl px-6 py-20 lg:px-10 lg:py-24">
+          <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Food explorer</p><h2 className="mt-4 text-3xl font-black sm:text-4xl">Get curious about what you eat.</h2><p className="mt-4 leading-7 text-slate-400">Look up foods from our reviewed reference catalogue. We show nutrition only when a food record has been checked and approved.</p></div>
+          <form onSubmit={searchFoods} className="mx-auto mt-9 flex max-w-2xl flex-col gap-3 rounded-2xl border border-white/10 bg-[#102438] p-3 shadow-2xl sm:flex-row">
             <label htmlFor="food-search-input" className="sr-only">Food name</label>
-            <input id="food-search-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try searching rice, egg, dal..." className="min-w-0 flex-1 rounded-xl border border-white/10 bg-ink px-5 py-4 text-white outline-none placeholder:text-slate-500 focus:border-lime/70" />
-            <button disabled={loading} className="rounded-xl bg-lime px-7 py-4 font-bold text-ink transition hover:bg-mint disabled:cursor-wait disabled:opacity-60">{loading ? "Searching..." : "Search foods"}</button>
+            <input id="food-search-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a food — e.g. rice, egg, dal..." className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-lime/40" />
+            <button disabled={loading} className="rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink transition hover:bg-mint disabled:cursor-wait disabled:opacity-60">{loading ? "Searching..." : "Search foods  →"}</button>
           </form>
           {message && <p role="status" className="mx-auto mt-5 max-w-2xl text-center text-sm text-slate-400">{message}</p>}
-          {foods.length > 0 && <div className="mx-auto mt-7 grid max-w-3xl gap-3 sm:grid-cols-2">{foods.map((food) => <article key={food.id} className="rounded-2xl border border-white/10 bg-panel p-5"><h3 className="font-bold">{food.name}</h3><p className="mt-1 text-xs capitalize text-slate-400">{food.category} · {food.preparation}</p><div className="mt-4 grid grid-cols-2 gap-2 text-sm"><span className="text-slate-400">Energy</span><strong className="text-right">{food.calories_kcal_per_100g} kcal</strong><span className="text-slate-400">Protein</span><strong className="text-right">{food.protein_g_per_100g} g</strong><span className="text-slate-400">Carbs</span><strong className="text-right">{food.carbohydrates_g_per_100g} g</strong><span className="text-slate-400">Fat</span><strong className="text-right">{food.fat_g_per_100g} g</strong><span className="text-slate-400">Fibre</span><strong className="text-right">{food.fibre_g_per_100g} g</strong></div><p className="mt-3 text-right text-[11px] text-slate-500">Per 100 g</p></article>)}</div>}
+          {foods.length > 0 && <div className="mx-auto mt-7 grid max-w-3xl gap-3 sm:grid-cols-2">{foods.map((food) => <article key={food.id} className="rounded-2xl border border-white/10 bg-[#102438] p-5"><h3 className="font-bold">{food.name}</h3><p className="mt-1 text-xs capitalize text-slate-400">{food.category} · {food.preparation}</p><div className="mt-4 grid grid-cols-2 gap-2 text-sm"><span className="text-slate-400">Energy</span><strong className="text-right">{food.calories_kcal_per_100g} kcal</strong><span className="text-slate-400">Protein</span><strong className="text-right">{food.protein_g_per_100g} g</strong><span className="text-slate-400">Carbs</span><strong className="text-right">{food.carbohydrates_g_per_100g} g</strong><span className="text-slate-400">Fat</span><strong className="text-right">{food.fat_g_per_100g} g</strong><span className="text-slate-400">Fibre</span><strong className="text-right">{food.fibre_g_per_100g} g</strong></div><p className="mt-3 text-right text-[10px] text-slate-500">Per 100 g</p></article>)}</div>}
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-8 px-6 py-16 sm:grid-cols-3 lg:px-10">
-        {[["01","Capture your meal","Start with the foods you eat every day."],["02","Review the portions","You stay in control of food and portion corrections."],["03","Understand the numbers","Nutrition is calculated from reviewed reference data."]].map(([number,title,desc]) => <div key={number} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6"><span className="text-sm font-black text-lime">{number}</span><h3 className="mt-4 text-xl font-bold">{title}</h3><p className="mt-2 leading-7 text-slate-400">{desc}</p></div>)}
+      <section className="px-6 pb-20 lg:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 rounded-[2rem] border border-lime/20 bg-gradient-to-r from-[#173127] via-[#102b2d] to-[#102438] p-8 sm:p-12 md:flex-row md:items-center">
+          <div><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">A healthier relationship with food starts with awareness</p><h2 className="mt-3 max-w-2xl text-2xl font-black sm:text-3xl">Understand your plate. Make informed everyday choices.</h2><p className="mt-3 text-sm text-slate-400">Explore the catalogue and follow the product as it grows.</p></div>
+          <a href="#food-search" className="shrink-0 rounded-xl bg-lime px-6 py-4 text-sm font-extrabold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
+        </div>
       </section>
 
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-sm text-slate-500">
-        <p className="font-semibold text-slate-300">Food Plate AI <span className="text-lime">·</span> Sri Builds with AI</p>
-        <p className="mt-2">Nutrition information is for general awareness, not medical advice.</p>
+      <footer className="border-t border-white/10 bg-[#06111f] px-6 py-9 lg:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <div><p className="font-extrabold text-slate-200">Food Plate AI <span className="text-lime">·</span> Sri Builds with AI</p><p className="mt-1 text-xs text-slate-500">Eat aware. Live well.</p></div>
+          <p className="max-w-xl text-xs leading-6 text-slate-500">Nutrition information is for general awareness and is not medical advice. Food Plate AI is under development; features and food coverage will grow as reviewed data becomes available.</p>
+        </div>
       </footer>
     </main>
   );
