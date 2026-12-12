@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type Food = {
   id: string;
@@ -32,7 +32,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [foods, setFoods] = useState<Food[]>([]);
   const [message, setMessage] = useState("Search will use verified foods from our reference catalogue.");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    const elements = document.querySelectorAll(".reveal");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting) {\n          entry.target.classList.add("is-visible");\n          observer.unobserve(entry.target);\n        }\n      });\n    }, { threshold: 0.14, rootMargin: "0px 0px -35px 0px" });\n    elements.forEach((element) => observer.observe(element));\n    return () => observer.disconnect();\n  }, []);
 
   async function searchFoods(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,9 +78,9 @@ export default function Home() {
         <a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
       </nav>
 
-      <section className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 pb-20 pt-12 lg:grid-cols-[1.05fr_.95fr] lg:px-10 lg:pb-28 lg:pt-20">
+      <section className="hero-section relative mx-auto grid max-w-7xl items-center gap-14 px-6 pb-20 pt-12 lg:grid-cols-[1.05fr_.95fr] lg:px-10 lg:pb-28 lg:pt-20">
         <div className="pointer-events-none absolute -left-40 top-10 h-80 w-80 rounded-full bg-lime/10 blur-[100px]" />
-        <div className="relative z-10">
+        <div className="reveal relative z-10">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-lime/20 bg-lime/[0.07] px-4 py-2 text-xs font-semibold tracking-wide text-mint">
             <span className="h-2 w-2 animate-pulse rounded-full bg-lime" /> A fresh way to understand everyday food
           </div>
@@ -99,7 +99,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-lg">
+        <div className="hero-visual reveal reveal-delay-2 relative mx-auto w-full max-w-lg">
           <div className="absolute inset-10 rounded-full bg-lime/10 blur-3xl" />
           <div className="relative rotate-1 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#142b3c] to-[#0b1929] p-5 shadow-2xl sm:p-7">
             <div className="flex items-center justify-between">
@@ -125,30 +125,30 @@ export default function Home() {
       </section>
 
       <section className="border-y border-white/10 bg-[#0b1b2b]">
-        <div className="mx-auto grid max-w-7xl gap-4 px-6 py-7 sm:grid-cols-3 lg:px-10">
+        <div className="reveal mx-auto grid max-w-7xl gap-4 px-6 py-7 sm:grid-cols-3 lg:px-10">
           <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">🍲</span><div><p className="text-sm font-bold">Food-first thinking</p><p className="text-xs text-slate-400">Familiar meals, not complicated rules</p></div></div>
           <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">🔎</span><div><p className="text-sm font-bold">Clear food references</p><p className="text-xs text-slate-400">Reviewable sources and preparation details</p></div></div>
           <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-lime/10 text-xl">💚</span><div><p className="text-sm font-bold">Made for everyday use</p><p className="text-xs text-slate-400">A simple, welcoming experience</p></div></div>
         </div>
       </section>
 
-      <section id="how-it-works" className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
+      <section id="how-it-works" className="reveal-section mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
         <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Simple by design</p><h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">From your plate to clearer insights.</h2><p className="mt-4 leading-7 text-slate-400">A thoughtful flow that keeps you involved at every step.</p></div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {steps.map((step, i) => <article key={step.n} className="group relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.015] p-7 transition hover:-translate-y-1 hover:border-lime/30"><span className="absolute -right-3 -top-8 text-8xl font-black text-white/[0.035]">{step.n}</span><div className="grid h-12 w-12 place-items-center rounded-2xl bg-lime text-sm font-black text-ink">{step.n}</div><h3 className="mt-7 text-xl font-bold">{step.title}</h3><p className="mt-3 leading-7 text-slate-400">{step.text}</p><div className="mt-7 h-1 w-12 rounded-full bg-lime/60 transition-all group-hover:w-20" /></article>)}
+          {steps.map((step, i) => <article key={step.n} className={`reveal-card group relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-white/[0.015] p-7 transition hover:-translate-y-1 hover:border-lime/30`} style={{ animationDelay: `${i * 130}ms` }}><span className="absolute -right-3 -top-8 text-8xl font-black text-white/[0.035]">{step.n}</span><div className="grid h-12 w-12 place-items-center rounded-2xl bg-lime text-sm font-black text-ink">{step.n}</div><h3 className="mt-7 text-xl font-bold">{step.title}</h3><p className="mt-3 leading-7 text-slate-400">{step.text}</p><div className="mt-7 h-1 w-12 rounded-full bg-lime/60 transition-all group-hover:w-20" /></article>)}
         </div>
       </section>
 
-      <section id="our-approach" className="bg-[#0b1b2b]">
+      <section id="our-approach" className="reveal-section bg-[#0b1b2b]">
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
           <div className="grid items-end gap-8 md:grid-cols-[1fr_.8fr]"><div><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Why Food Plate AI</p><h2 className="mt-4 max-w-xl text-3xl font-black tracking-tight sm:text-4xl">Nutrition should feel clear, not confusing.</h2></div><p className="max-w-lg leading-7 text-slate-400">We are building a practical companion that respects food variety, preparation methods and the importance of getting the details right.</p></div>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {pillars.map((item) => <article key={item.title} className="rounded-3xl border border-white/10 bg-[#102438] p-7"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime/10 text-3xl">{item.icon}</span><h3 className="mt-6 text-lg font-bold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p></article>)}
+            {pillars.map((item, i) => <article key={item.title} className="reveal-card rounded-3xl border border-white/10 bg-[#102438] p-7" style={{ animationDelay: `${i * 130}ms` }}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime/10 text-3xl">{item.icon}</span><h3 className="mt-6 text-lg font-bold">{item.title}</h3><p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p></article>)}
           </div>
         </div>
       </section>
 
-      <section id="food-search" className="relative overflow-hidden">
+      <section id="food-search" className="reveal-section relative overflow-hidden">
         <div className="pointer-events-none absolute -right-40 top-0 h-96 w-96 rounded-full bg-lime/[0.07] blur-[100px]" />
         <div className="relative mx-auto max-w-5xl px-6 py-20 lg:px-10 lg:py-24">
           <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Food explorer</p><h2 className="mt-4 text-3xl font-black sm:text-4xl">Get curious about what you eat.</h2><p className="mt-4 leading-7 text-slate-400">Look up foods from our reviewed reference catalogue. We show nutrition only when a food record has been checked and approved.</p></div>
@@ -162,7 +162,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-6 pb-20 lg:px-10">
+      <section className="reveal px-6 pb-20 lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 rounded-[2rem] border border-lime/20 bg-gradient-to-r from-[#173127] via-[#102b2d] to-[#102438] p-8 sm:p-12 md:flex-row md:items-center">
           <div><p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">A healthier relationship with food starts with awareness</p><h2 className="mt-3 max-w-2xl text-2xl font-black sm:text-3xl">Understand your plate. Make informed everyday choices.</h2><p className="mt-3 text-sm text-slate-400">Explore the catalogue and follow the product as it grows.</p></div>
           <a href="#food-search" className="shrink-0 rounded-xl bg-lime px-6 py-4 text-sm font-extrabold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>

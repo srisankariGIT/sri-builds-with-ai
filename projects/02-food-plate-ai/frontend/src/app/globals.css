@@ -13,3 +13,33 @@ body {
 }
 button, input { font: inherit; }
 ::selection { background: #b7f34a; color: #071426; }
+
+
+/* Motion system: subtle, purposeful and accessible */
+@keyframes rise-in {
+  from { opacity: 0; transform: translate3d(0, 26px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes plate-float {
+  0%, 100% { transform: translateY(0) rotate(1deg); }
+  50% { transform: translateY(-12px) rotate(-.4deg); }
+}
+@keyframes soft-glow {
+  0%, 100% { box-shadow: 0 0 24px rgba(183,243,74,.08); }
+  50% { box-shadow: 0 0 42px rgba(183,243,74,.2); }
+}
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1); }
+.reveal.is-visible { opacity: 1; transform: translateY(0); }
+.reveal-delay-2 { transition-delay: .18s; }
+.reveal-card { opacity: 0; transform: translateY(24px) scale(.985); }
+.reveal-card.is-visible { animation: rise-in .7s cubic-bezier(.2,.7,.2,1) both; }
+.hero-visual.is-visible { animation: rise-in .9s ease both, plate-float 6s ease-in-out 1s infinite; }
+.hero-visual > div:first-child { animation: soft-glow 5s ease-in-out infinite; }
+.hero-section h1 { animation: rise-in .85s .08s both; }
+.hero-section p { animation: rise-in .85s .2s both; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #b7f34a; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .reveal, .reveal-card { opacity: 1; transform: none; }
+}
