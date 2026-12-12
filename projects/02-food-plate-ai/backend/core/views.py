@@ -4,6 +4,8 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework import status
 
 from .models import FoodItem, Meal
 from .serializers import FoodItemSerializer, MealCreateSerializer, MealSerializer
@@ -48,6 +50,13 @@ class FoodListView(generics.ListAPIView):
 
 class MealListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        input_serializer = self.get_serializer(data=request.data)
+        input_serializer.is_valid(raise_exception=True)
+        meal = input_serializer.save()
+        output_serializer = MealSerializer(meal, context=self.get_serializer_context())
+        return Response(output_serializer.data, status=status.HTTP_201_CREATED)
 
     def get_queryset(self):
         return Meal.objects.filter(owner=self.request.user).prefetch_related("items")

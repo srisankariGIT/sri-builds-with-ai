@@ -55,7 +55,7 @@ class FoodAndMealApiTests(TestCase):
             "meal_type": "lunch",
             "items": [{"food_id": str(self.food.id), "portion_grams": "150.00"}],
         }, format="json")
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 403)
 
     def test_meal_creation_calculates_nutrients_server_side(self):
         self.client.force_authenticate(self.user)
