@@ -1,56 +1,56 @@
-# Food Plate AI Backend
+# Food Plate AI API
 
-Django REST Framework API for Food Plate AI.
+Django REST Framework backend for the Food Plate AI MVP.
 
-## Local setup (Windows PowerShell)
+## Current API
 
-Use Python 3.11 or newer.
+- `GET /api/health/` — API and database health.
+- `GET /api/foods/?search=rice` — search reviewed food references.
+- `GET /api/meals/` — list the signed-in account's meals.
+- `POST /api/meals/` — create a meal and calculate nutrient totals server-side.
 
-1. Open PowerShell in this `backend` folder.
-2. Create a virtual environment:
+Meal creation example (authenticated request):
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+```json
+{
+  "meal_type": "lunch",
+  "notes": "Home-cooked meal",
+  "items": [
+    {
+      "food_id": "FOOD-UUID",
+      "portion_grams": "150.00"
+    }
+  ]
+}
+```
 
-3. Install dependencies:
+The API accepts only verified food reference entries. Nutrients are calculated from per-100 g reference values using decimal arithmetic. Client-submitted nutrition totals are never trusted.
 
-   ```powershell
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
+## Local development
 
-4. Copy the example environment file and edit `.env`:
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+Add reviewed food reference records through Django admin. Every entry must include its source and be marked verified before it appears in public search or can be used in a meal.
 
-   Set a private, randomly generated `DJANGO_SECRET_KEY`. For PostgreSQL, set `DATABASE_URL` to your own connection string. Do not share or commit your real `.env` file.
+## Tests
 
-5. Run checks, tests and migrations:
+```powershell
+python manage.py test core
+```
 
-   ```powershell
-   python manage.py check
-   python manage.py test
-   python manage.py migrate
-   ```
+## Deployment
 
-6. Start the development server:
+Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and `DATABASE_URL` in the hosting environment. Run `python manage.py migrate` as a release/deploy step and start with:
 
-   ```powershell
-   python manage.py runserver
-   ```
+```bash
+gunicorn config.wsgi:application
+```
 
-7. Open `http://127.0.0.1:8000/api/health/`.
-
-The health endpoint checks both the API process and database connectivity. A successful database check returns `database: connected`.
-
-## Database configuration
-
-If `DATABASE_URL` is omitted, SQLite is used only as a temporary local-development fallback so the starter project can run before PostgreSQL is configured. Set `DATABASE_URL` to PostgreSQL for the intended application setup and all deployed environments.
-
-## Deployment note
-
-Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and a PostgreSQL `DATABASE_URL` in the hosting provider's environment settings before production deployment. Never commit credentials or secrets.
+Do not mark the service production-ready until migrations, authentication, CORS, HTTPS, database backups, and deployment health checks have been verified.

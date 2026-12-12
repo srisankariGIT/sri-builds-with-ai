@@ -1,6 +1,12 @@
 from django.db import DatabaseError, connection
+from django.db.models import Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
+from rest_framework import generics, permissions
+from rest_framework.exceptions import ValidationError
+
+from .models import FoodItem, Meal
+from .serializers import FoodItemSerializer, MealCreateSerializer, MealSerializer
 
 
 @require_GET
@@ -22,3 +28,31 @@ def health_check(request):
         },
         status=status_code,
     )
+
+
+class FoodListView(generics.ListAPIView):
+    serializer_class = FoodItemSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = FoodItem.objects.filter(is_verified=True)
+        search = self.request.query_params.get("search", "").strip()
+        if len(search) > 100:
+            raise ValidationError({"search": "Search must be 100 characters or fewer."})
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) | Q(regional_names__icontains=search)
+            )
+        return queryset
+
+
+class MealListCreateView(generics.ListCreateAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Meal.objects.filter(owner=self.request.user).prefetch_related("items")
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return MealCreateSerializer
+        return MealSerializer
