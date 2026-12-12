@@ -1,6 +1,9 @@
 from decimal import Decimal
+import tempfile
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -76,3 +79,23 @@ class FoodAndMealApiTests(TestCase):
         response = self.client.get(reverse("meal-list-create"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 0)
+
+
+class FoodCatalogueImportTests(TestCase):
+    def test_import_command_supports_dry_run_and_verified_import(self):
+        csv_content = (
+            "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
+            "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
+            "source_name,source_reference,is_verified\n"
+            "Test millet,grain,raw,360,11,72,4,9,Test source,https://example.org/data,false\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "foods.csv"
+            path.write_text(csv_content, encoding="utf-8")
+            call_command("import_food_catalogue", str(path), dry_run=True)
+            self.assertFalse(FoodItem.objects.filter(name="Test millet").exists())
+            call_command("import_food_catalogue", str(path))
+        food = FoodItem.objects.get(name="Test millet")
+        self.assertFalse(food.is_verified)
+        self.assertEqual(food.source_name, "Test source")
+        self.assertEqual(food.protein_g_per_100g, Decimal("11"))
