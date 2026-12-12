@@ -133,6 +133,8 @@ class SessionAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(reverse("auth-me")).json()["user"]["id"], user.pk)
 
+        # Django rotates the CSRF token on login; fetch the fresh token before logout.
+        headers = self._csrf_headers()
         response = self.client.post(reverse("auth-logout"), {}, format="json", **headers)
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(self.client.get(reverse("auth-me")).json()["user"])
