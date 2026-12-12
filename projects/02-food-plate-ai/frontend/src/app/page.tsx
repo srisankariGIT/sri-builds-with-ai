@@ -32,7 +32,21 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [foods, setFoods] = useState<Food[]>([]);
   const [message, setMessage] = useState("Search will use verified foods from our reference catalogue.");
-  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    const elements = document.querySelectorAll(".reveal, .reveal-card");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting) {\n          entry.target.classList.add("is-visible");\n          observer.unobserve(entry.target);\n        }\n      });\n    }, { threshold: 0.14, rootMargin: "0px 0px -35px 0px" });\n    elements.forEach((element) => observer.observe(element));\n    return () => observer.disconnect();\n  }, []);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const elements = document.querySelectorAll(".reveal, .reveal-card");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -35px 0px" });
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
 
   async function searchFoods(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
