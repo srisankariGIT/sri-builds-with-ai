@@ -82,7 +82,10 @@ export default function Home() {
           <a href="#food-search" className="transition hover:text-lime">Food explorer</a>
           <a href="#our-approach" className="transition hover:text-lime">Our approach</a>
         </div>
-        <a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
+        <div className="flex items-center gap-2">
+          <a href="/account" className="rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold text-white transition hover:border-lime/50 hover:text-lime">Sign in</a>
+          <a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
+        </div>
       </nav>
 
       <section className="hero-section relative mx-auto grid max-w-7xl items-center gap-14 px-6 pb-20 pt-12 lg:grid-cols-[1.05fr_.95fr] lg:px-10 lg:pb-28 lg:pt-20">
