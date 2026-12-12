@@ -14,8 +14,6 @@ type Food = {
   fibre_g_per_100g: string;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-
 const pillars = [
   { icon: "🥗", title: "Indian meals, understood", text: "Built around familiar everyday foods, home cooking and regional variety." },
   { icon: "⚖️", title: "Portions matter", text: "Review food portions and preparation details before nutrition is calculated." },
@@ -55,15 +53,10 @@ export default function Home() {
       setMessage("Enter a food name to search.");
       return;
     }
-    if (!API_BASE) {
-      setFoods([]);
-      setMessage("The food catalogue will appear here once the Food Plate AI API is connected.");
-      return;
-    }
     setLoading(true);
     setMessage("");
     try {
-      const response = await fetch(`${API_BASE}/foods/?search=${encodeURIComponent(query.trim())}`);
+      const response = await fetch(`/api/foods/?search=${encodeURIComponent(query.trim())}`);
       if (!response.ok) throw new Error("Food catalogue is not reachable right now.");
       const payload = await response.json();
       const rows = Array.isArray(payload) ? payload : payload.results || [];
