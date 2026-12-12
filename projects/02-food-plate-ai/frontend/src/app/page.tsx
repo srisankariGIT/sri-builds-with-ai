@@ -14,7 +14,7 @@ type Food = {
   fibre_g_per_100g: string;
 };
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -27,6 +27,11 @@ export default function Home() {
     if (!query.trim()) {
       setFoods([]);
       setMessage("Enter a food name to search.");
+      return;
+    }
+    if (!API_BASE) {
+      setFoods([]);
+      setMessage("The food catalogue will be available once the Food Plate AI API is connected.");
       return;
     }
     setLoading(true);
