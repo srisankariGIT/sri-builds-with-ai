@@ -99,3 +99,51 @@ class FoodCatalogueImportTests(TestCase):
         self.assertFalse(food.is_verified)
         self.assertEqual(food.source_name, "Test source")
         self.assertEqual(food.protein_g_per_100g, Decimal("11"))
+
+class SessionAuthenticationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient(enforce_csrf_checks=True)
+        self.csrf_url = reverse("auth-csrf")
+
+    def _csrf_headers(self):
+        response = self.client.get(self.csrf_url)
+        self.assertEqual(response.status_code, 200)
+        return {"HTTP_X_CSRFTOKEN": response.json()["csrfToken"]}
+
+    def test_registration_requires_csrf_and_creates_authenticated_user(self):
+        payload = {"username": "newmember", "email": "new@example.com", "password": "Strong-passphrase-2026!"}
+        blocked = self.client.post(reverse("auth-register"), payload, format="json")
+        self.assertEqual(blocked.status_code, 403)
+
+        headers = self._csrf_headers()
+        response = self.client.post(reverse("auth-register"), payload, format="json", **headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["user"]["username"], "newmember")
+        self.assertEqual(self.client.get(reverse("auth-me")).json()["user"]["email"], "new@example.com")
+
+    def test_login_and_logout_use_csrf_protected_session(self):
+        user = get_user_model().objects.create_user(username="sessionuser", password="Strong-passphrase-2026!")
+        headers = self._csrf_headers()
+        response = self.client.post(
+            reverse("auth-login"),
+            {"username": "sessionuser", "password": "Strong-passphrase-2026!"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(reverse("auth-me")).json()["user"]["id"], user.pk)
+
+        response = self.client.post(reverse("auth-logout"), {}, format="json", **headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(self.client.get(reverse("auth-me")).json()["user"])
+
+    def test_registration_rejects_weak_password(self):
+        headers = self._csrf_headers()
+        response = self.client.post(
+            reverse("auth-register"),
+            {"username": "weakmember", "email": "weak@example.com", "password": "123"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.json())
