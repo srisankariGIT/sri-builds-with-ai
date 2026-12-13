@@ -84,7 +84,7 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
           <a href="/account" className="rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold text-white transition hover:border-lime/50 hover:text-lime">Sign in</a>
-          <a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
+          <a href="/meals" className="hidden rounded-full border border-lime/30 px-4 py-2.5 text-sm font-bold text-lime transition hover:bg-lime/10 sm:inline-flex">Food journal</a><a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
         </div>
       </nav>
 
@@ -101,7 +101,7 @@ export default function Home() {
             Explore the food you eat, understand portions and make nutrition feel simpler — with an Indian-food-first experience for everyday life.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <a href="#food-search" className="rounded-xl bg-lime px-6 py-4 text-sm font-extrabold text-ink shadow-glow transition hover:-translate-y-0.5 hover:bg-mint">Explore the food catalogue <span aria-hidden="true">→</span></a>
+            <a href="/meals" className="rounded-xl bg-lime px-6 py-4 text-sm font-extrabold text-ink shadow-glow transition hover:-translate-y-0.5 hover:bg-mint">Open your food journal <span aria-hidden="true">→</span></a>
             <a href="#how-it-works" className="rounded-xl border border-white/15 px-6 py-4 text-sm font-bold text-white transition hover:border-lime/50">See how it works</a>
           </div>
           <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-xs font-medium text-slate-400">
