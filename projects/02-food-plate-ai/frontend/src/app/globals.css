@@ -2,18 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+:root {
+  color-scheme: light;
+  --food-forest: #254222;
+  --food-green: #99cc66;
+  --food-cream: #ece2b1;
+  --food-sage: #cae4c5;
+}
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  background: #071426;
-  color: #f4f7ef;
+  background: var(--food-cream);
+  color: var(--food-forest);
   font-family: Arial, Helvetica, sans-serif;
 }
 button, input { font: inherit; }
-::selection { background: #b7f34a; color: #071426; }
-
+::selection { background: var(--food-green); color: var(--food-forest); }
 
 /* Motion system: subtle, purposeful and accessible */
 @keyframes rise-in {
@@ -25,8 +30,8 @@ button, input { font: inherit; }
   50% { transform: translateY(-12px) rotate(-.4deg); }
 }
 @keyframes soft-glow {
-  0%, 100% { box-shadow: 0 0 24px rgba(183,243,74,.08); }
-  50% { box-shadow: 0 0 42px rgba(183,243,74,.2); }
+  0%, 100% { box-shadow: 0 0 24px rgba(153,204,102,.12); }
+  50% { box-shadow: 0 0 42px rgba(153,204,102,.25); }
 }
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1); }
 .reveal.is-visible { opacity: 1; transform: translateY(0); }
@@ -38,7 +43,7 @@ button, input { font: inherit; }
 .hero-section h1 { animation: rise-in .85s .08s both; }
 .hero-section p { animation: rise-in .85s .2s both; }
 button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #b7f34a; outline-offset: 4px; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--food-green); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .reveal, .reveal-card { opacity: 1; transform: none; }
