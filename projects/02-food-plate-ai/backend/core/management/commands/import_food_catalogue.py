@@ -1,4 +1,5 @@
 import csv
+import json
 from decimal import Decimal, InvalidOperation
 
 from django.core.management.base import BaseCommand, CommandError
@@ -47,7 +48,29 @@ class Command(BaseCommand):
                 if not name or not source:
                     raise CommandError(f"Line {line_number}: name and source_name are required.")
 
-                values = {"name": name, "source_name": source}
+                regional_names = []
+                raw_regional_names = (row.get("regional_names") or "").strip()
+                if raw_regional_names:
+                    try:
+                        regional_names = json.loads(raw_regional_names)
+                    except json.JSONDecodeError as exc:
+                        raise CommandError(
+                            f"Line {line_number}: regional_names must be a JSON array of strings."
+                        ) from exc
+                    if (
+                        not isinstance(regional_names, list)
+                        or any(not isinstance(value, str) or not value.strip() for value in regional_names)
+                    ):
+                        raise CommandError(
+                            f"Line {line_number}: regional_names must be a JSON array of non-empty strings."
+                        )
+                    regional_names = list(dict.fromkeys(value.strip() for value in regional_names))
+
+                values = {
+                    "name": name,
+                    "source_name": source,
+                    "regional_names": regional_names,
+                }
                 for column in NUTRIENT_COLUMNS:
                     try:
                         value = Decimal((row.get(column) or "").strip())
