@@ -204,6 +204,7 @@ export default function MealsPage() {
           </a>
           <nav className="flex items-center gap-3 text-sm">
             <a href="/" className="text-slate-400 transition hover:text-lime">Home</a>
+            <a href="/dashboard" className="text-slate-400 transition hover:text-lime">Dashboard</a>
             <a href="/account" className="rounded-full border border-white/15 px-4 py-2 font-bold transition hover:border-lime/50 hover:text-lime">Account</a>
           </nav>
         </div>
