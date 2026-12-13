@@ -84,7 +84,7 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
           <a href="/account" className="rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold text-white transition hover:border-lime/50 hover:text-lime">Sign in</a>
-          <a href="/meals" className="hidden rounded-full border border-lime/30 px-4 py-2.5 text-sm font-bold text-lime transition hover:bg-lime/10 sm:inline-flex">Food journal</a><a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
+          <a href="/dashboard" className="hidden rounded-full border border-white/15 px-4 py-2.5 text-sm font-bold text-slate-200 transition hover:border-lime/40 hover:text-lime sm:inline-flex">Dashboard</a><a href="/meals" className="hidden rounded-full border border-lime/30 px-4 py-2.5 text-sm font-bold text-lime transition hover:bg-lime/10 sm:inline-flex">Food journal</a><a href="#food-search" className="rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-mint">Explore foods <span aria-hidden="true">↗</span></a>
         </div>
       </nav>
 
