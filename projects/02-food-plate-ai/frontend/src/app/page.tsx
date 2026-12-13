@@ -90,7 +90,7 @@ export default function Home() {
 
       <section className="hero-section relative mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-10">
         <div className="relative isolate min-h-[560px] overflow-hidden rounded-[2rem] bg-[#254222] shadow-2xl sm:min-h-[600px]">
-          <img src="/images/food-plate-ai-hero.webp" alt="Traditional South Indian meal served on a banana leaf with colourful vegetable sides" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" fetchPriority="high" />
+          <img src="/images/food-plate-ai-hero.png" alt="Traditional South Indian meal served on a banana leaf with colourful vegetable sides" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" fetchPriority="high" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#172b19]/95 via-[#254222]/75 to-[#254222]/10" />
           <div className="flex min-h-[560px] max-w-2xl flex-col justify-center px-7 py-14 sm:min-h-[600px] sm:px-12 lg:px-16">
             <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-[#ece2b1]/45 bg-[#ece2b1]/15 px-4 py-2 text-xs font-bold tracking-wide text-[#fff7df]">
@@ -123,12 +123,12 @@ export default function Home() {
       </section>
 
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-12 lg:grid-cols-2 lg:px-10">
-        <div className="overflow-hidden rounded-[1.75rem] shadow-xl"><img src="/images/family-nutrition.webp" alt="A balanced Indian family meal with rice, vegetables, lentils and curd" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
+        <div className="overflow-hidden rounded-[1.75rem] shadow-xl"><img src="/images/family-nutrition.png" alt="A balanced Indian family meal with rice, vegetables, lentils and curd" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
         <div className="max-w-xl"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Food for everyday life</p><h2 className="mt-4 text-3xl font-black tracking-tight text-[#4b2f20] sm:text-4xl">Made for real meals and real families.</h2><p className="mt-4 leading-7 text-[#5b3a27]">From familiar home-cooked dishes to everyday ingredients, explore food with context — including portions and preparation.</p></div>
       </section>
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-8 lg:grid-cols-2 lg:px-10">
         <div className="order-2 max-w-xl lg:order-1"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Ingredient awareness</p><h2 className="mt-4 text-3xl font-black tracking-tight text-[#4b2f20] sm:text-4xl">Understand the ingredients behind your plate.</h2><p className="mt-4 leading-7 text-[#5b3a27]">Explore everyday ingredients and food groups as the reviewed nutrition catalogue grows.</p></div>
-        <div className="order-1 overflow-hidden rounded-[1.75rem] shadow-xl lg:order-2"><img src="/images/nutrition-insights.webp" alt="A collection of lentils, grains, nuts, vegetables and other everyday ingredients" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
+        <div className="order-1 overflow-hidden rounded-[1.75rem] shadow-xl lg:order-2"><img src="/images/nutrition-insights.png" alt="A collection of lentils, grains, nuts, vegetables and other everyday ingredients" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
       </section>
       <section id="how-it-works" className="reveal-section mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
         <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Simple by design</p><h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">From your plate to clearer insights.</h2><p className="mt-4 leading-7 text-[#5b3a27]">A thoughtful flow that keeps you involved at every step.</p></div>
