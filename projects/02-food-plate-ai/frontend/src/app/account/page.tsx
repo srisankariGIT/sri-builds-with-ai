@@ -4,6 +4,15 @@ import { FormEvent, useEffect, useState } from "react";
 
 type AccountUser = { id: number; username: string; email: string };
 
+async function readApiJson(response: Response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    await response.text();
+    throw new Error(response.ok ? "The server returned an unexpected response. Please try again." : `The server could not complete this request (HTTP ${response.status}). Please try again shortly.`);
+  }
+  return response.json();
+}
+
 export default function AccountPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [user, setUser] = useState<AccountUser | null>(null);
@@ -16,7 +25,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     fetch("/api/auth/me/")
-      .then((response) => response.json())
+      .then((response) => readApiJson(response))
       .then((data) => setUser(data.user))
       .catch(() => setNotice("We couldn't check your session. Please refresh and try again."));
   }, []);
@@ -24,7 +33,7 @@ export default function AccountPage() {
   async function getCsrfHeaders() {
     const response = await fetch("/api/auth/csrf/");
     if (!response.ok) throw new Error("Security check failed. Refresh the page and try again.");
-    const data = await response.json();
+    const data = await readApiJson(response);
     return { "Content-Type": "application/json", "X-CSRFToken": data.csrfToken };
   }
 
@@ -47,7 +56,7 @@ export default function AccountPage() {
         headers,
         body: JSON.stringify(body),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) {
         const detail = data.detail || data.username || data.email || data.password;
         setNotice(Array.isArray(detail) ? detail.join(" ") : detail || "We couldn't complete that request.");
