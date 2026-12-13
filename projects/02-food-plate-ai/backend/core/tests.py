@@ -82,6 +82,36 @@ class FoodAndMealApiTests(TestCase):
 
 
 class FoodCatalogueImportTests(TestCase):
+    def test_import_command_preserves_regional_names_for_search(self):
+        csv_content = (
+            "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
+            "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
+            "source_name,source_reference,is_verified,regional_names\\n"
+            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,https://example.org/data,true,"[""soru"", ""annam""]"\\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "foods.csv"
+            path.write_text(csv_content, encoding="utf-8")
+            call_command("import_food_catalogue", str(path))
+        food = FoodItem.objects.get(name="Cooked rice")
+        self.assertEqual(food.regional_names, ["soru", "annam"])
+        response = self.client.get(reverse("food-list"), {"search": "annam"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data[0]["name"], "Cooked rice")
+
+    def test_import_command_rejects_invalid_regional_names_json(self):
+        csv_content = (
+            "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
+            "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
+            "source_name,source_reference,is_verified,regional_names\\n"
+            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,,true,"not-json"\\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "foods.csv"
+            path.write_text(csv_content, encoding="utf-8")
+            with self.assertRaises(Exception):
+                call_command("import_food_catalogue", str(path))
+
     def test_import_command_supports_dry_run_and_verified_import(self):
         csv_content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
