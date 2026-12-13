@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
@@ -7,6 +8,8 @@ from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
+
+logger = logging.getLogger(__name__)
 
 
 def _body(request):
@@ -52,8 +55,16 @@ def register(request):
         validate_password(password, user=candidate)
     except DjangoValidationError as exc:
         return JsonResponse({"password": list(exc.messages)}, status=400)
-    user = User.objects.create_user(username=username, email=email, password=password)
-    login(request, user)
+    try:
+        user = User.objects.create_user(username=username, email=email, password=password)
+        login(request, user)
+    except Exception:
+        # Log the server-side traceback without recording passwords or request bodies.
+        logger.exception("Food Plate AI account registration failed")
+        return JsonResponse(
+            {"detail": "We couldn't create your account right now. Please try again shortly."},
+            status=500,
+        )
     return JsonResponse({"user": _user_data(user)}, status=201)
 
 
