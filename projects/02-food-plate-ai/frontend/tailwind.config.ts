@@ -5,13 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#071426",
-        panel: "#102238",
-        lime: "#B7F34A",
-        mint: "#DFFFA7",
+        ink: "#254222",
+        panel: "#CAE4C5",
+        lime: "#99CC66",
+        mint: "#ECE2B1",
       },
       boxShadow: {
-        glow: "0 0 60px rgba(183, 243, 74, 0.12)",
+        glow: "0 0 48px rgba(153, 204, 102, 0.22)",
       },
     },
   },
