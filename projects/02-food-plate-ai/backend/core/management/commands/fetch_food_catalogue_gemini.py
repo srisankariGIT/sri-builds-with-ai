@@ -32,8 +32,8 @@ DEFAULT_FOODS = [
 
 class Command(BaseCommand):
     help = (
-        "Use Gemini Search grounding to draft source-linked food composition rows. "
-        "Every generated row is unverified and requires human review."
+        "Use the Gemini API free tier to draft candidate food composition rows. "
+        "No external search is performed; every value is unverified and requires source review."
     )
 
     def add_arguments(self, parser):
@@ -46,7 +46,7 @@ class Command(BaseCommand):
             default="data/food_catalogue_gemini_draft.csv",
             help="Output CSV path, relative to the backend directory unless absolute.",
         )
-        parser.add_argument("--model", default="gemini-2.5-flash")
+        parser.add_argument("--model", default="gemini-3.8-flash")
 
     def handle(self, *args, **options):
         api_key = os.getenv("GEMINI_API_KEY")
@@ -78,13 +78,12 @@ class Command(BaseCommand):
         for name, category, preparation in requested:
             self.stdout.write(f"Searching authoritative nutrition source: {name}")
             prompt = f"""
-Find a trustworthy, directly citable food-composition source for {name!r}.
-Return nutrient composition per 100 g edible portion for the exact preparation
-specified below. Prefer official Indian government/NIN/ICMR food-composition
-references for Indian foods, or USDA FoodData Central for foods it covers.
-Do not estimate, average unrelated preparations, or fill missing values from
-memory. If a complete source with all five values cannot be found, return
-status="not_found" and null nutrient values.
+Create a PRELIMINARY, UNVERIFIED nutrition-data draft for {name!r}.
+Return estimated nutrient composition per 100 g edible portion for the exact
+preparation below. Use your learned knowledge only; do not claim to browse,
+search, consult, or cite an external source. Do not invent source URLs,
+publication names, or quotations. If you cannot provide a reasonable
+preliminary estimate, return status="not_found" and null nutrient values.
 
 Preparation: {preparation or "the commonly consumed preparation"}.
 Category hint: {category}.
@@ -92,12 +91,10 @@ Category hint: {category}.
 Return only one JSON object with these keys:
 status, name, category, preparation, calories_kcal_per_100g,
 protein_g_per_100g, carbohydrates_g_per_100g, fat_g_per_100g,
-fibre_g_per_100g, source_name, source_reference, source_evidence,
-regional_names.
-source_reference must be the exact URL of the source page found in this search.
-source_evidence must be a short verbatim excerpt or table identifier showing
-where the values came from. Do not invent a URL or evidence. Use null for every
-nutrient value if the source does not explicitly provide it.
+fibre_g_per_100g, regional_names.
+All five nutrient values must be numeric estimates for 100 g; if any value
+cannot be estimated responsibly, use status="not_found". These values are
+research leads only, NOT verified food-composition data.
 """
 
             try:
@@ -105,31 +102,14 @@ nutrient value if the source does not explicitly provide it.
                     model=options["model"],
                     contents=prompt,
                     config=types.GenerateContentConfig(
-                        tools=[types.Tool(google_search=types.GoogleSearch())],
+                        response_mime_type="application/json",
                     ),
                 )
                 raw = (response.text or "").strip()
-                raw = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", raw, flags=re.I)
                 data = json.loads(raw)
-                candidate = response.candidates[0] if response.candidates else None
-                metadata = getattr(candidate, "grounding_metadata", None)
-                grounded_urls = set()
-                if metadata:
-                    for chunk in (getattr(metadata, "grounding_chunks", None) or []):
-                        web_ref = getattr(chunk, "web", None)
-                        uri = getattr(web_ref, "uri", None) if web_ref else None
-                        if uri:
-                            grounded_urls.add(uri)
 
                 if data.get("status") != "found":
                     self.stdout.write(self.style.WARNING(f"No complete sourced record: {name}"))
-                    continue
-
-                source_url = (data.get("source_reference") or "").strip()
-                if not source_url or source_url not in grounded_urls:
-                    self.stdout.write(self.style.WARNING(
-                        f"Skipped {name}: source URL was not present in Gemini grounding metadata."
-                    ))
                     continue
 
                 nutrient_keys = (
@@ -151,13 +131,11 @@ nutrient value if the source does not explicitly provide it.
                     ))
                     continue
 
-                evidence = (data.get("source_evidence") or "").strip()
-                source_name = (data.get("source_name") or "").strip()
-                if not evidence or not source_name:
-                    self.stdout.write(self.style.WARNING(
-                        f"Skipped {name}: source title/evidence was missing."
-                    ))
-                    continue
+                # Do not present model output as a source. Provenance must be
+                # completed by a human reviewer before any row can be verified.
+                evidence = "Gemini-generated preliminary estimate; no external source checked."
+                source_name = "Gemini AI draft (not an authoritative source)"
+                source_url = ""
 
                 regional_names = data.get("regional_names") or []
                 if not isinstance(regional_names, list) or any(
@@ -196,6 +174,7 @@ nutrient value if the source does not explicitly provide it.
             f"Created {len(rows)} unverified, source-linked draft rows at {output}"
         ))
         self.stdout.write(
-            "Review every row against its source before changing is_verified to true "
-            "and importing it into the live catalogue."
+            "These are AI-generated estimates, not sourced or verified nutrition facts. "
+            "Find and record an authoritative source, check every value, and only then "
+            "change is_verified to true and import into the live catalogue."
         )
