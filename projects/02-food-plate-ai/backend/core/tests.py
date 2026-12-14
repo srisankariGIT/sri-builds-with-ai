@@ -86,8 +86,8 @@ class FoodCatalogueImportTests(TestCase):
         csv_content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
             "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
-            "source_name,source_reference,is_verified,regional_names\\n"
-            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,https://example.org/data,true,"[""soru"", ""annam""]"\\n'
+            "source_name,source_reference,is_verified,regional_names\n"
+            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,https://example.org/data,true,"[""soru"", ""annam""]"\n'
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "foods.csv"
@@ -103,8 +103,8 @@ class FoodCatalogueImportTests(TestCase):
         csv_content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
             "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
-            "source_name,source_reference,is_verified,regional_names\\n"
-            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,,true,"not-json"\\n'
+            "source_name,source_reference,is_verified,regional_names\n"
+            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,,true,"not-json"\n'
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "foods.csv"
