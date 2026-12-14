@@ -195,126 +195,126 @@ export default function MealsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#071426] text-[#f4f7ef]">
-      <header className="border-b border-white/10 bg-[#091a2a]/90">
+    <main className="min-h-screen bg-[#ece2b1] text-[#254222]">
+      <header className="border-b border-[#254222]/15 bg-[#cae4c5]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-10">
           <a href="/" className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-lg font-black text-ink">F+</span>
-            <span className="font-extrabold">Food Plate <span className="text-lime">AI</span><small className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[.2em] text-slate-500">Eat aware. Live well.</small></span>
+            <span className="font-extrabold">Food Plate <span className="text-[#254222]">AI</span><small className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[.2em] text-[#254222]/65">Eat aware. Live well.</small></span>
           </a>
           <nav className="flex items-center gap-3 text-sm">
-            <a href="/" className="text-slate-400 transition hover:text-lime">Home</a>
-            <a href="/dashboard" className="text-slate-400 transition hover:text-lime">Dashboard</a>
-            <a href="/account" className="rounded-full border border-white/15 px-4 py-2 font-bold transition hover:border-lime/50 hover:text-lime">Account</a>
+            <a href="/" className="text-[#254222]/75 transition hover:text-[#254222]">Home</a>
+            <a href="/dashboard" className="text-[#254222]/75 transition hover:text-[#254222]">Dashboard</a>
+            <a href="/account" className="rounded-full border border-[#254222]/20 px-4 py-2 font-bold transition hover:border-[#99cc66] hover:text-[#254222]">Account</a>
           </nav>
         </div>
       </header>
 
-      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-[#102b2d] via-[#0b1b2b] to-[#071426]">
-        <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-lime/10 blur-[100px]" />
+      <section className="relative overflow-hidden border-b border-[#254222]/15 bg-gradient-to-br from-[#cae4c5] via-[#ece2b1] to-white">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-lime/20 blur-[100px]" />
         <div className="relative mx-auto max-w-7xl px-5 py-12 lg:px-10 lg:py-16">
-          <p className="text-xs font-extrabold uppercase tracking-[.25em] text-lime">Your everyday food journal</p>
-          <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Make every meal <span className="text-lime">count.</span></h1>
-          <p className="mt-4 max-w-2xl leading-7 text-slate-300">Build a meal from reviewed Indian-food references, enter your portions and see transparent nutrition estimates calculated by the backend.</p>
-          <div className="mt-7 flex flex-wrap gap-3 text-xs font-semibold text-slate-300">
-            <span className="rounded-full border border-lime/20 bg-lime/10 px-4 py-2">✓ Verified catalogue</span>
-            <span className="rounded-full border border-white/10 bg-white/[.04] px-4 py-2">✓ Portion-based calculation</span>
-            <span className="rounded-full border border-white/10 bg-white/[.04] px-4 py-2">✓ Private meal history</span>
+          <p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Your everyday food journal</p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Make every meal <span className="text-[#254222]">count.</span></h1>
+          <p className="mt-4 max-w-2xl leading-7 text-[#254222]/85">Build a meal from reviewed Indian-food references, enter your portions and see transparent nutrition estimates calculated by the backend.</p>
+          <div className="mt-7 flex flex-wrap gap-3 text-xs font-semibold text-[#254222]/85">
+            <span className="rounded-full border border-[#99cc66] bg-lime/20 px-4 py-2">✓ Verified catalogue</span>
+            <span className="rounded-full border border-[#254222]/15 bg-[#cae4c5]/60 px-4 py-2">✓ Portion-based calculation</span>
+            <span className="rounded-full border border-[#254222]/15 bg-[#cae4c5]/60 px-4 py-2">✓ Private meal history</span>
           </div>
         </div>
       </section>
 
       <div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 lg:grid-cols-[1.05fr_.95fr] lg:px-10 lg:py-14">
         {checkingSession ? (
-          <div className="rounded-3xl border border-white/10 bg-[#102438] p-8 text-slate-300">Checking your account session…</div>
+          <div className="rounded-3xl border border-[#254222]/15 bg-[#cae4c5] p-8 text-[#254222]/85">Checking your account session…</div>
         ) : !user ? (
-          <section className="rounded-3xl border border-lime/20 bg-[#102438] p-8 sm:p-10">
+          <section className="rounded-3xl border border-[#99cc66] bg-[#cae4c5] p-8 sm:p-10">
             <span className="text-4xl">🥗</span>
             <h2 className="mt-5 text-2xl font-black">Sign in to start your food journal</h2>
-            <p className="mt-3 max-w-lg leading-7 text-slate-400">Your meal history is private to your account. Sign in or create a free account to log a meal.</p>
+            <p className="mt-3 max-w-lg leading-7 text-[#254222]/75">Your meal history is private to your account. Sign in or create a free account to log a meal.</p>
             <a href="/account" className="mt-7 inline-flex rounded-xl bg-lime px-6 py-3.5 text-sm font-extrabold text-ink transition hover:bg-mint">Continue to account →</a>
           </section>
         ) : (
-          <section className="rounded-3xl border border-white/10 bg-[#0d2032] p-6 shadow-2xl sm:p-8">
+          <section className="rounded-3xl border border-[#254222]/15 bg-white/90 p-6 shadow-2xl sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-lime">Meal builder</p><h2 className="mt-2 text-2xl font-black">What did you eat?</h2><p className="mt-2 text-sm text-slate-400">Hi {user.username} — add each food and its portion.</p></div>
-              <span className="rounded-2xl bg-lime/10 px-4 py-3 text-2xl">🍽️</span>
+              <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#254222]">Meal builder</p><h2 className="mt-2 text-2xl font-black">What did you eat?</h2><p className="mt-2 text-sm text-[#254222]/75">Hi {user.username} — add each food and its portion.</p></div>
+              <span className="rounded-2xl bg-lime/20 px-4 py-3 text-2xl">🍽️</span>
             </div>
 
-            <label className="mt-7 block text-sm font-bold text-slate-300">Meal type</label>
+            <label className="mt-7 block text-sm font-bold text-[#254222]/85">Meal type</label>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {mealTypes.map((type) => <button type="button" key={type.value} onClick={() => setMealType(type.value)} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${mealType === type.value ? "border-lime bg-lime/10 text-lime" : "border-white/10 bg-white/[.03] text-slate-300 hover:border-white/25"}`}>{type.icon} {type.label}</button>)}
+              {mealTypes.map((type) => <button type="button" key={type.value} onClick={() => setMealType(type.value)} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${mealType === type.value ? "border-lime bg-lime/20 text-[#254222]" : "border-[#254222]/15 bg-[#cae4c5]/50 text-[#254222]/85 hover:border-[#254222]/25"}`}>{type.icon} {type.label}</button>)}
             </div>
 
             <form onSubmit={searchFoods} className="mt-7">
-              <label htmlFor="food-query" className="block text-sm font-bold text-slate-300">Find a food in the verified catalogue</label>
+              <label htmlFor="food-query" className="block text-sm font-bold text-[#254222]/85">Find a food in the verified catalogue</label>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input id="food-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try idli, cooked rice, chickpeas…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#071523] px-4 py-3.5 text-white outline-none placeholder:text-slate-600 focus:border-lime/60" />
-                <button disabled={searching} className="rounded-xl bg-white/10 px-5 py-3.5 text-sm font-bold transition hover:bg-white/15 disabled:opacity-50">{searching ? "Searching…" : "Search foods"}</button>
+                <input id="food-query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try idli, cooked rice, chickpeas…" className="min-w-0 flex-1 rounded-xl border border-[#254222]/15 bg-white px-4 py-3.5 text-[#254222] outline-none placeholder:text-[#254222]/60 focus:border-[#99cc66]" />
+                <button disabled={searching} className="rounded-xl bg-[#cae4c5] px-5 py-3.5 text-sm font-bold transition hover:bg-[#cae4c5] disabled:opacity-50">{searching ? "Searching…" : "Search foods"}</button>
               </div>
             </form>
 
-            {foods.length > 0 && <div className="mt-4 rounded-2xl border border-white/10 bg-[#071523] p-4">
-              <label htmlFor="food-result" className="block text-xs font-bold uppercase tracking-wider text-slate-400">Search results</label>
-              <select id="food-result" value={selectedFoodId} onChange={(event) => setSelectedFoodId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#102438] px-3 py-3 text-sm text-white outline-none focus:border-lime/60">
+            {foods.length > 0 && <div className="mt-4 rounded-2xl border border-[#254222]/15 bg-white p-4">
+              <label htmlFor="food-result" className="block text-xs font-bold uppercase tracking-wider text-[#254222]/75">Search results</label>
+              <select id="food-result" value={selectedFoodId} onChange={(event) => setSelectedFoodId(event.target.value)} className="mt-2 w-full rounded-xl border border-[#254222]/15 bg-[#cae4c5] px-3 py-3 text-sm text-[#254222] outline-none focus:border-[#99cc66]">
                 {foods.map((food) => <option key={food.id} value={food.id}>{food.name} · {food.preparation || food.category}</option>)}
               </select>
               <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
-                <label className="text-xs font-semibold text-slate-400">Portion in grams<input type="number" min="0.01" max="5000" step="0.01" value={portion} onChange={(event) => setPortion(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-[#102438] px-3 py-3 text-sm text-white outline-none focus:border-lime/60" /></label>
-                <button type="button" onClick={addFood} className="self-end rounded-xl border border-lime/40 px-5 py-3 text-sm font-extrabold text-lime transition hover:bg-lime hover:text-ink">Add to meal +</button>
+                <label className="text-xs font-semibold text-[#254222]/75">Portion in grams<input type="number" min="0.01" max="5000" step="0.01" value={portion} onChange={(event) => setPortion(event.target.value)} className="mt-2 w-full rounded-xl border border-[#254222]/15 bg-[#cae4c5] px-3 py-3 text-sm text-[#254222] outline-none focus:border-[#99cc66]" /></label>
+                <button type="button" onClick={addFood} className="self-end rounded-xl border border-[#99cc66] px-5 py-3 text-sm font-extrabold text-[#254222] transition hover:bg-lime hover:text-ink">Add to meal +</button>
               </div>
-              <p className="mt-3 text-xs text-slate-500">Reference values are per 100 g. The server recalculates all nutrients using your confirmed portion.</p>
+              <p className="mt-3 text-xs text-[#254222]/65">Reference values are per 100 g. The server recalculates all nutrients using your confirmed portion.</p>
             </div>}
 
             {draftItems.length > 0 && <div className="mt-7">
-              <div className="flex items-center justify-between"><h3 className="font-bold">Your meal items</h3><button type="button" onClick={() => setDraftItems([])} className="text-xs text-slate-400 hover:text-white">Clear all</button></div>
+              <div className="flex items-center justify-between"><h3 className="font-bold">Your meal items</h3><button type="button" onClick={() => setDraftItems([])} className="text-xs text-[#254222]/75 hover:text-[#254222]">Clear all</button></div>
               <div className="mt-3 space-y-2">
-                {draftItems.map((item, index) => <div key={`${item.food.id}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{item.food.name}</p><p className="mt-1 text-xs text-slate-500">{item.food.preparation || item.food.category} · {item.portion} g</p></div><button type="button" aria-label={`Remove ${item.food.name}`} onClick={() => setDraftItems((items) => items.filter((_, i) => i !== index))} className="rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-white/10 hover:text-white">Remove</button></div>)}
+                {draftItems.map((item, index) => <div key={`${item.food.id}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-[#254222]/15 bg-[#cae4c5]/50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{item.food.name}</p><p className="mt-1 text-xs text-[#254222]/65">{item.food.preparation || item.food.category} · {item.portion} g</p></div><button type="button" aria-label={`Remove ${item.food.name}`} onClick={() => setDraftItems((items) => items.filter((_, i) => i !== index))} className="rounded-lg px-3 py-2 text-sm text-[#254222]/75 hover:bg-[#cae4c5] hover:text-[#254222]">Remove</button></div>)}
               </div>
-              <div className="mt-4 rounded-2xl border border-lime/20 bg-lime/[.06] p-4">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-lime">Estimated meal preview</p>
+              <div className="mt-4 rounded-2xl border border-[#99cc66] bg-lime/15 p-4">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#254222]">Estimated meal preview</p>
                 <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  <div><p className="text-xs text-slate-400">Energy</p><p className="mt-1 font-black">{format(draftTotals.calories)} kcal</p></div>
-                  <div><p className="text-xs text-slate-400">Protein</p><p className="mt-1 font-black">{format(draftTotals.protein)} g</p></div>
-                  <div><p className="text-xs text-slate-400">Carbs</p><p className="mt-1 font-black">{format(draftTotals.carbs)} g</p></div>
-                  <div><p className="text-xs text-slate-400">Fat</p><p className="mt-1 font-black">{format(draftTotals.fat)} g</p></div>
-                  <div><p className="text-xs text-slate-400">Fibre</p><p className="mt-1 font-black">{format(draftTotals.fibre)} g</p></div>
+                  <div><p className="text-xs text-[#254222]/75">Energy</p><p className="mt-1 font-black">{format(draftTotals.calories)} kcal</p></div>
+                  <div><p className="text-xs text-[#254222]/75">Protein</p><p className="mt-1 font-black">{format(draftTotals.protein)} g</p></div>
+                  <div><p className="text-xs text-[#254222]/75">Carbs</p><p className="mt-1 font-black">{format(draftTotals.carbs)} g</p></div>
+                  <div><p className="text-xs text-[#254222]/75">Fat</p><p className="mt-1 font-black">{format(draftTotals.fat)} g</p></div>
+                  <div><p className="text-xs text-[#254222]/75">Fibre</p><p className="mt-1 font-black">{format(draftTotals.fibre)} g</p></div>
                 </div>
-                <p className="mt-3 text-[11px] leading-5 text-slate-500">Preview only. Final values are recalculated by the backend from verified references when saved.</p>
+                <p className="mt-3 text-[11px] leading-5 text-[#254222]/65">Preview only. Final values are recalculated by the backend from verified references when saved.</p>
               </div>
               <button type="button" onClick={saveMeal} disabled={saving} className="mt-5 w-full rounded-xl bg-lime px-5 py-4 text-sm font-extrabold text-ink shadow-glow transition hover:bg-mint disabled:cursor-wait disabled:opacity-50">{saving ? "Saving your meal…" : "Save meal & calculate nutrition →"}</button>
             </div>}
-            {notice && <p role="status" className="mt-5 rounded-xl border border-lime/20 bg-lime/[.06] p-3 text-sm leading-6 text-lime">{notice}</p>}
-            {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/[.06] p-3 text-sm leading-6 text-rose-200">{error}</p>}
+            {notice && <p role="status" className="mt-5 rounded-xl border border-[#99cc66] bg-lime/15 p-3 text-sm leading-6 text-[#254222]">{notice}</p>}
+            {error && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm leading-6 text-rose-800">{error}</p>}
           </section>
         )}
 
         <aside className="space-y-6">
-          <section className="rounded-3xl border border-white/10 bg-[#0d2032] p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-lime">Your progress</p><h2 className="mt-2 text-2xl font-black">Meal history</h2></div><span className="text-3xl">📖</span></div>
-            {!user && !checkingSession ? <p className="mt-6 text-sm leading-6 text-slate-400">Sign in to see meals saved to your private journal.</p> : loadingMeals ? <p className="mt-6 text-sm text-slate-400">Loading your meals…</p> : meals.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-white/15 p-6 text-center"><span className="text-3xl">🌱</span><p className="mt-3 font-bold">Your journal starts here</p><p className="mt-2 text-sm leading-6 text-slate-500">Your saved meals will appear here with their nutrition summaries.</p></div> : <div className="mt-6 space-y-3">
+          <section className="rounded-3xl border border-[#254222]/15 bg-white/90 p-6 sm:p-8">
+            <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#254222]">Your progress</p><h2 className="mt-2 text-2xl font-black">Meal history</h2></div><span className="text-3xl">📖</span></div>
+            {!user && !checkingSession ? <p className="mt-6 text-sm leading-6 text-[#254222]/75">Sign in to see meals saved to your private journal.</p> : loadingMeals ? <p className="mt-6 text-sm text-[#254222]/75">Loading your meals…</p> : meals.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-[#254222]/20 p-6 text-center"><span className="text-3xl">🌱</span><p className="mt-3 font-bold">Your journal starts here</p><p className="mt-2 text-sm leading-6 text-[#254222]/65">Your saved meals will appear here with their nutrition summaries.</p></div> : <div className="mt-6 space-y-3">
               {meals.map((meal) => {
                 const type = mealTypes.find((item) => item.value === meal.meal_type);
-                return <article key={meal.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-4">
-                  <div className="flex items-center justify-between gap-3"><div><p className="font-bold">{type?.icon || "🍽️"} {type?.label || meal.meal_type}</p><p className="mt-1 text-xs text-slate-500">{new Date(meal.consumed_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-lime/10 px-3 py-1.5 text-xs font-bold text-lime">{format(meal.totals?.calories_kcal)} kcal</span></div>
-                  <div className="mt-3 flex flex-wrap gap-2">{meal.items?.map((item) => <span key={item.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-slate-300">{item.display_name} · {format(item.portion_grams)} g</span>)}</div>
-                  <div className="mt-3 flex gap-4 text-xs text-slate-400"><span>Protein <b className="text-slate-200">{format(meal.totals?.protein_g)} g</b></span><span>Carbs <b className="text-slate-200">{format(meal.totals?.carbohydrates_g)} g</b></span></div>
+                return <article key={meal.id} className="rounded-2xl border border-[#254222]/15 bg-[#cae4c5]/50 p-4">
+                  <div className="flex items-center justify-between gap-3"><div><p className="font-bold">{type?.icon || "🍽️"} {type?.label || meal.meal_type}</p><p className="mt-1 text-xs text-[#254222]/65">{new Date(meal.consumed_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-lime/20 px-3 py-1.5 text-xs font-bold text-[#254222]">{format(meal.totals?.calories_kcal)} kcal</span></div>
+                  <div className="mt-3 flex flex-wrap gap-2">{meal.items?.map((item) => <span key={item.id} className="rounded-full border border-[#254222]/15 px-2.5 py-1 text-[11px] text-[#254222]/85">{item.display_name} · {format(item.portion_grams)} g</span>)}</div>
+                  <div className="mt-3 flex gap-4 text-xs text-[#254222]/75"><span>Protein <b className="text-[#254222]">{format(meal.totals?.protein_g)} g</b></span><span>Carbs <b className="text-[#254222]">{format(meal.totals?.carbohydrates_g)} g</b></span></div>
                 </article>;
               })}
             </div>}
-            {user && <button type="button" onClick={loadMeals} disabled={loadingMeals} className="mt-5 text-xs font-bold text-lime transition hover:text-mint disabled:opacity-50">{loadingMeals ? "Refreshing…" : "Refresh history ↻"}</button>}
+            {user && <button type="button" onClick={loadMeals} disabled={loadingMeals} className="mt-5 text-xs font-bold text-[#254222] transition hover:text-[#254222] disabled:opacity-50">{loadingMeals ? "Refreshing…" : "Refresh history ↻"}</button>}
           </section>
 
-          <section className="rounded-3xl border border-lime/20 bg-gradient-to-br from-[#173127] to-[#102438] p-6 sm:p-8">
+          <section className="rounded-3xl border border-[#99cc66] bg-gradient-to-br from-[#cae4c5] to-[#ece2b1] p-6 sm:p-8">
             <span className="text-3xl">💚</span>
             <h3 className="mt-4 text-xl font-black">A note on accuracy</h3>
-            <p className="mt-3 text-sm leading-7 text-slate-300">Nutrition values are estimates based on reviewed reference foods and the portions you enter. Mixed dishes, recipes and cooking methods can vary. Always review the food and portion before saving.</p>
-            <p className="mt-3 text-xs leading-5 text-slate-500">For general awareness only — not medical advice or a substitute for individual clinical nutrition guidance.</p>
+            <p className="mt-3 text-sm leading-7 text-[#254222]/85">Nutrition values are estimates based on reviewed reference foods and the portions you enter. Mixed dishes, recipes and cooking methods can vary. Always review the food and portion before saving.</p>
+            <p className="mt-3 text-xs leading-5 text-[#254222]/65">For general awareness only — not medical advice or a substitute for individual clinical nutrition guidance.</p>
           </section>
         </aside>
       </div>
 
-      <footer className="border-t border-white/10 bg-[#06111f] px-5 py-8 text-center text-xs text-slate-500">Food Plate AI · Sri Builds with AI · Eat aware. Live well.</footer>
+      <footer className="border-t border-[#254222]/15 bg-[#254222] px-5 py-8 text-center text-xs text-[#ece2b1]/85">Food Plate AI · Sri Builds with AI · Eat aware. Live well.</footer>
     </main>
   );
 }
