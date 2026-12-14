@@ -1,7 +1,6 @@
 import csv
 import json
 import os
-import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -76,7 +75,7 @@ class Command(BaseCommand):
         client = genai.Client(api_key=api_key)
         rows = []
         for name, category, preparation in requested:
-            self.stdout.write(f"Searching authoritative nutrition source: {name}")
+            self.stdout.write(f"Drafting preliminary nutrition estimate: {name}")
             prompt = f"""
 Create a PRELIMINARY, UNVERIFIED nutrition-data draft for {name!r}.
 Return estimated nutrient composition per 100 g edible portion for the exact
@@ -109,7 +108,7 @@ research leads only, NOT verified food-composition data.
                 data = json.loads(raw)
 
                 if data.get("status") != "found":
-                    self.stdout.write(self.style.WARNING(f"No complete sourced record: {name}"))
+                    self.stdout.write(self.style.WARNING(f"No usable preliminary estimate: {name}"))
                     continue
 
                 nutrient_keys = (
@@ -171,7 +170,7 @@ research leads only, NOT verified food-composition data.
             writer.writerows(rows)
 
         self.stdout.write(self.style.SUCCESS(
-            f"Created {len(rows)} unverified, source-linked draft rows at {output}"
+            f"Created {len(rows)} unverified AI-draft rows at {output}"
         ))
         self.stdout.write(
             "These are AI-generated estimates, not sourced or verified nutrition facts. "
