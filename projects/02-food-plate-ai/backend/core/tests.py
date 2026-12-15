@@ -1,4 +1,6 @@
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import Mock
 import tempfile
 from pathlib import Path
 
@@ -9,6 +11,11 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from .models import FoodItem, Meal
+from .management.commands.fetch_food_catalogue_gemini import (
+    _build_prompt,
+    _generate_content_with_retries,
+    _parse_draft_rows,
+)
 
 
 class HealthCheckTests(TestCase):
@@ -179,3 +186,135 @@ class SessionAuthenticationTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.json())
+
+
+
+class GeminiFoodCatalogueDraftTests(TestCase):
+    def setUp(self):
+        self.requested = [
+            ("Cooked rice", "grain", "boiled"),
+            ("Idli", "grain", "steamed"),
+        ]
+
+    def test_prompt_requests_only_the_selected_foods_and_unverified_data(self):
+        prompt = _build_prompt(self.requested)
+        self.assertIn("Cooked rice", prompt)
+        self.assertIn("Idli", prompt)
+        self.assertIn("Do not add foods that were not requested", prompt)
+        self.assertIn("NOT verified food-composition data", prompt)
+
+    def test_parser_accepts_valid_requested_rows_as_unverified(self):
+        response = {
+            "foods": [
+                {
+                    "requested_name": "Cooked rice",
+                    "status": "found",
+                    "name": "Cooked rice",
+                    "calories_kcal_per_100g": 130,
+                    "protein_g_per_100g": 2.7,
+                    "carbohydrates_g_per_100g": 28,
+                    "fat_g_per_100g": 0.3,
+                    "fibre_g_per_100g": 0.4,
+                    "regional_names": ["soru", "annam", "soru"],
+                }
+            ]
+        }
+        rows = _parse_draft_rows(json.dumps(response), self.requested)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "Cooked rice")
+        self.assertEqual(rows[0]["category"], "grain")
+        self.assertEqual(rows[0]["is_verified"], "false")
+        self.assertEqual(json.loads(rows[0]["regional_names"]), ["soru", "annam"])
+        self.assertEqual(rows[0]["source_reference"], "")
+        self.assertIn("no external source checked", rows[0]["source_evidence"])
+
+    def test_parser_rejects_unrequested_duplicate_and_implausible_rows(self):
+        response = {
+            "foods": [
+                {
+                    "requested_name": "Cooked rice",
+                    "status": "found",
+                    "name": "Cooked rice",
+                    "calories_kcal_per_100g": 130,
+                    "protein_g_per_100g": 2.7,
+                    "carbohydrates_g_per_100g": 28,
+                    "fat_g_per_100g": 0.3,
+                    "fibre_g_per_100g": 0.4,
+                    "regional_names": [],
+                },
+                {
+                    "requested_name": "Cooked rice",
+                    "status": "found",
+                    "name": "Duplicate rice",
+                    "calories_kcal_per_100g": 130,
+                    "protein_g_per_100g": 2.7,
+                    "carbohydrates_g_per_100g": 28,
+                    "fat_g_per_100g": 0.3,
+                    "fibre_g_per_100g": 0.4,
+                    "regional_names": [],
+                },
+                {
+                    "requested_name": "Unrequested food",
+                    "status": "found",
+                    "name": "Unrequested food",
+                    "calories_kcal_per_100g": 100,
+                    "protein_g_per_100g": 5,
+                    "carbohydrates_g_per_100g": 10,
+                    "fat_g_per_100g": 2,
+                    "fibre_g_per_100g": 1,
+                    "regional_names": [],
+                },
+                {
+                    "requested_name": "Idli",
+                    "status": "found",
+                    "name": "Idli",
+                    "calories_kcal_per_100g": 150,
+                    "protein_g_per_100g": 101,
+                    "carbohydrates_g_per_100g": 28,
+                    "fat_g_per_100g": 0.3,
+                    "fibre_g_per_100g": 0.4,
+                    "regional_names": [],
+                },
+            ]
+        }
+        rows = _parse_draft_rows(json.dumps(response), self.requested)
+        self.assertEqual([row["name"] for row in rows], ["Cooked rice"])
+
+    def test_parser_rejects_malformed_response_shape(self):
+        with self.assertRaises(ValueError):
+            _parse_draft_rows(json.dumps({"items": []}), self.requested)
+
+    def test_retry_retries_transient_gemini_errors(self):
+        class TemporaryGeminiError(Exception):
+            code = 503
+
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            TemporaryGeminiError("service unavailable"),
+            SimpleNamespace(text='{"foods": []}'),
+        ]
+        sleep = Mock()
+
+        response = _generate_content_with_retries(
+            client, "test-model", "test prompt", sleep=sleep
+        )
+
+        self.assertEqual(response.text, '{"foods": []}')
+        self.assertEqual(client.models.generate_content.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_retry_does_not_retry_non_transient_errors(self):
+        class InvalidRequestError(Exception):
+            code = 400
+
+        client = Mock()
+        client.models.generate_content.side_effect = InvalidRequestError("bad request")
+        sleep = Mock()
+
+        with self.assertRaises(InvalidRequestError):
+            _generate_content_with_retries(
+                client, "test-model", "test prompt", sleep=sleep
+            )
+
+        self.assertEqual(client.models.generate_content.call_count, 1)
+        sleep.assert_not_called()
