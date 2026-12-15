@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 
 from .models import FoodItem, Meal
 from .management.commands.fetch_food_catalogue_gemini import (
+    DEFAULT_FOODS,
     _build_prompt,
     _generate_content_with_retries,
     _parse_draft_rows,
@@ -191,6 +192,19 @@ class SessionAuthenticationTests(TestCase):
 
 
 class GeminiFoodCatalogueDraftTests(TestCase):
+    def test_default_catalogue_contains_the_agreed_30_foods(self):
+        expected_names = {
+            "Cooked white rice", "Idli", "Plain dosa", "Chapati", "Ven pongal",
+            "Rava upma", "Cooked toor dal", "Cooked moong dal",
+            "Cooked chickpeas", "Cooked rajma", "Cooked black chana",
+            "Carrot", "Beetroot", "Potato", "Tomato", "Cucumber",
+            "Spinach (Keerai)", "Cauliflower", "Banana", "Apple", "Papaya",
+            "Orange", "Guava", "Plain curd", "Cow milk", "Boiled whole egg",
+            "Paneer", "Cooked chicken breast", "Almonds", "Peanuts",
+        }
+        self.assertEqual(len(DEFAULT_FOODS), 30)
+        self.assertEqual({name for name, _, _ in DEFAULT_FOODS}, expected_names)
+
     def setUp(self):
         self.requested = [
             ("Cooked rice", "grain", "boiled"),
