@@ -104,8 +104,7 @@ cannot be responsibly estimated, use "not_found" and null nutrient values.
 For "found", all five nutrient values must be numeric estimates per 100 g edible
 portion. Each macro/fibre value must be between 0 and 100 g per 100 g, and
 calories must be between 0 and 1000 kcal per 100 g. regional_names must be an
-array of strings. These values are preliminary research leads only, NOT
-verified food-composition data. Do not add foods that were not requested.
+array of strings. These values are preliminary research leads only and are NOT verified food-composition data. Do not add foods that were not requested.
 """
 
 
