@@ -15,13 +15,13 @@ type Food = {
 };
 
 const pillars = [
-  { icon: "🥗", title: "Indian meals, understood", text: "Built around familiar everyday foods, home cooking and regional variety." },
+  { icon: "🥗", title: "Balanced meals, understood", text: "Explore a variety of foods and build balanced plates for everyday life." },
   { icon: "⚖️", title: "Portions matter", text: "Review food portions and preparation details before nutrition is calculated." },
   { icon: "🧮", title: "Numbers you can trust", text: "Nutrition totals come from reviewed food references and transparent calculations." },
 ];
 
 const steps = [
-  { n: "01", title: "Choose your meal", text: "Start with breakfast, lunch, dinner or a snack." },
+  { n: "01", title: "Choose your meal", text: "Choose breakfast, lunch, dinner or a snack." },
   { n: "02", title: "Review each food", text: "Confirm the food, preparation and portion so the details make sense." },
   { n: "03", title: "See the nutrition", text: "Understand the estimated energy and nutrients in your meal." },
 ];
@@ -90,7 +90,7 @@ export default function Home() {
 
       <section className="hero-section relative mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-10">
         <div className="relative isolate min-h-[560px] overflow-hidden rounded-[2rem] bg-[#254222] shadow-2xl sm:min-h-[600px]">
-          <img src="/images/food-plate-ai-hero.png" alt="Traditional South Indian meal served on a banana leaf with colourful vegetable sides" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" fetchPriority="high" />
+          <img src="/images/food-plate-ai-balanced-meal.jpg" alt="A balanced meal with vegetables, whole grains, protein and fresh fruit" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" fetchPriority="high" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#172b19]/95 via-[#254222]/75 to-[#254222]/10" />
           <div className="flex min-h-[560px] max-w-2xl flex-col justify-center px-7 py-14 sm:min-h-[600px] sm:px-12 lg:px-16">
             <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-[#ece2b1]/45 bg-[#ece2b1]/15 px-4 py-2 text-xs font-bold tracking-wide text-[#fff7df]">
@@ -100,14 +100,14 @@ export default function Home() {
               Your plate has a story.<br /><span className="text-[#c9e59d]">Let’s read it.</span>
             </h1>
             <p className="mt-7 max-w-xl text-base font-medium leading-8 text-[#fff3d8] sm:text-lg">
-              Explore the food you eat, understand portions and make nutrition feel simpler — with an Indian-food-first experience for everyday life.
+              Explore the food you eat, understand portions and make nutrition feel simpler — with a balanced-meal approach for everyday life.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <a href="/meals" className="rounded-xl bg-[#99cc66] px-6 py-4 text-sm font-extrabold text-[#3b281b] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#cae4c5]">Open your food journal <span aria-hidden="true">→</span></a>
               <a href="#how-it-works" className="rounded-xl border border-[#fff3d8]/65 bg-[#172b19]/25 px-6 py-4 text-sm font-bold text-[#fff8e8] transition hover:bg-[#fff3d8]/15">See how it works</a>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-xs font-semibold text-[#fff3d8]">
-              <span>✳ Indian food focus</span><span>✳ Family-friendly direction</span><span>✳ Free MVP</span>
+              <span>✳ Balanced meal focus</span><span>✳ Family-friendly direction</span><span>✳ Free MVP</span>
             </div>
           </div>
           <div className="absolute bottom-5 right-6 hidden rounded-xl border border-[#ece2b1]/40 bg-[#254222]/75 px-4 py-3 text-xs font-semibold text-[#fff3d8] backdrop-blur sm:block">Eat aware. Live well. 🌿</div>
@@ -123,8 +123,8 @@ export default function Home() {
       </section>
 
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-12 lg:grid-cols-2 lg:px-10">
-        <div className="overflow-hidden rounded-[1.75rem] shadow-xl"><img src="/images/family-nutrition.png" alt="A balanced Indian family meal with rice, vegetables, lentils and curd" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
-        <div className="max-w-xl"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Food for everyday life</p><h2 className="mt-4 text-3xl font-black tracking-tight text-[#4b2f20] sm:text-4xl">Made for real meals and real families.</h2><p className="mt-4 leading-7 text-[#5b3a27]">From familiar home-cooked dishes to everyday ingredients, explore food with context — including portions and preparation.</p></div>
+        <div className="overflow-hidden rounded-[1.75rem] shadow-xl"><img src="/images/family-nutrition.png" alt="A family-style balanced meal with vegetables, whole grains and protein" className="h-full min-h-[280px] w-full object-cover" loading="lazy" /></div>
+        <div className="max-w-xl"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Food for everyday life</p><h2 className="mt-4 text-3xl font-black tracking-tight text-[#4b2f20] sm:text-4xl">Made for real meals and real families.</h2><p className="mt-4 leading-7 text-[#5b3a27]">From everyday ingredients to complete meals, explore food with context — including portions, variety and preparation.</p></div>
       </section>
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-8 lg:grid-cols-2 lg:px-10">
         <div className="order-2 max-w-xl lg:order-1"><p className="text-xs font-extrabold uppercase tracking-[.25em] text-[#254222]">Ingredient awareness</p><h2 className="mt-4 text-3xl font-black tracking-tight text-[#4b2f20] sm:text-4xl">Understand the ingredients behind your plate.</h2><p className="mt-4 leading-7 text-[#5b3a27]">Explore everyday ingredients and food groups as the reviewed nutrition catalogue grows.</p></div>
