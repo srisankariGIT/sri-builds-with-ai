@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type AccountUser = { id: number; username: string; email: string };
 
@@ -14,6 +15,7 @@ async function readApiJson(response: Response) {
 }
 
 export default function AccountPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [user, setUser] = useState<AccountUser | null>(null);
   const [username, setUsername] = useState("");
@@ -26,9 +28,14 @@ export default function AccountPage() {
   useEffect(() => {
     fetch("/api/auth/me/")
       .then((response) => readApiJson(response))
-      .then((data) => setUser(data.user))
+      .then((data) => {
+        if (data.user) {
+          setUser(data.user);
+          router.replace("/dashboard");
+        }
+      })
       .catch(() => setNotice("We couldn't check your session. Please refresh and try again."));
-  }, []);
+  }, [router]);
 
   async function getCsrfHeaders() {
     const response = await fetch("/api/auth/csrf/");
@@ -65,7 +72,7 @@ export default function AccountPage() {
       setUser(data.user);
       setPassword("");
       setConfirmPassword("");
-      setNotice(mode === "register" ? "Your account has been created." : "Welcome back. You're signed in.");
+      router.replace("/dashboard");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
