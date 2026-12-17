@@ -31,6 +31,13 @@ class FoodItem(models.Model):
     fibre_g_per_100g = models.DecimalField(max_digits=8, decimal_places=2)
     source_name = models.CharField(max_length=200)
     source_reference = models.URLField(blank=True)
+    source_record_id = models.CharField(max_length=120, blank=True)
+    dataset_name = models.CharField(max_length=200, blank=True)
+    dataset_version = models.CharField(max_length=120, blank=True)
+    license_name = models.CharField(max_length=120, blank=True)
+    license_url = models.URLField(blank=True)
+    source_retrieved_at = models.DateField(null=True, blank=True)
+    permission_reference = models.URLField(blank=True)
     is_verified = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
