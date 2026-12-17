@@ -254,3 +254,55 @@ class FoodCatalogueImportValidationTests(TestCase):
         food = FoodItem.objects.get(name="Validation sample")
         self.assertEqual(FoodItem.objects.filter(name="Validation sample").count(), 1)
         self.assertEqual(food.protein_g_per_100g, Decimal("5"))
+
+
+class FoodCatalogueAdminTests(TestCase):
+    def setUp(self):
+        self.admin_user = get_user_model().objects.create_superuser(
+            username="catalogueadmin", email="admin@example.com", password="Strong-admin-password-2026!"
+        )
+        self.import_url = reverse("admin:core_fooditem_import_csv")
+
+    def test_food_catalogue_admin_has_csv_import_option(self):
+        self.client.force_login(self.admin_user)
+        response = self.client.get(reverse("admin:core_fooditem_changelist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Import / update foods by CSV")
+
+    def test_csv_import_creates_unverified_food_for_review(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.admin_user)
+        content = (
+            "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
+            "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
+            "source_name,source_reference,is_verified,regional_names\\n"
+            "Sample lentils,pulse,boiled,116,9,20,0.4,7.9,Pending source,,false,[]\\n"
+        )
+        upload = SimpleUploadedFile("foods.csv", content.encode("utf-8"), content_type="text/csv")
+        response = self.client.post(self.import_url, {"csv_file": upload})
+        self.assertEqual(response.status_code, 302)
+        food = FoodItem.objects.get(name="Sample lentils")
+        self.assertFalse(food.is_verified)
+
+    def test_non_admin_cannot_open_csv_import(self):
+        response = self.client.get(self.import_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response.url)
+
+    def test_invalid_csv_does_not_partially_import_records(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.admin_user)
+        content = (
+            "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
+            "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
+            "source_name,source_reference,is_verified\\n"
+            "Valid first,grain,cooked,100,2,20,1,2,Test source,,false\\n"
+            "Invalid second,unknown,cooked,100,2,20,1,2,Test source,,false\\n"
+        )
+        upload = SimpleUploadedFile("foods.csv", content.encode("utf-8"), content_type="text/csv")
+        response = self.client.post(self.import_url, {"csv_file": upload})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(FoodItem.objects.filter(name="Valid first").exists())
+        self.assertFalse(FoodItem.objects.filter(name="Invalid second").exists())
