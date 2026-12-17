@@ -276,8 +276,8 @@ class FoodCatalogueAdminTests(TestCase):
         content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
             "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
-            "source_name,source_reference,is_verified,regional_names\\n"
-            "Sample lentils,pulse,boiled,116,9,20,0.4,7.9,Pending source,,false,[]\\n"
+            "source_name,source_reference,is_verified,regional_names\n"
+            "Sample lentils,pulse,boiled,116,9,20,0.4,7.9,Pending source,,false,[]\n"
         )
         upload = SimpleUploadedFile("foods.csv", content.encode("utf-8"), content_type="text/csv")
         response = self.client.post(self.import_url, {"csv_file": upload})
@@ -297,9 +297,9 @@ class FoodCatalogueAdminTests(TestCase):
         content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
             "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
-            "source_name,source_reference,is_verified\\n"
-            "Valid first,grain,cooked,100,2,20,1,2,Test source,,false\\n"
-            "Invalid second,unknown,cooked,100,2,20,1,2,Test source,,false\\n"
+            "source_name,source_reference,is_verified\n"
+            "Valid first,grain,cooked,100,2,20,1,2,Test source,,false\n"
+            "Invalid second,unknown,cooked,100,2,20,1,2,Test source,,false\n"
         )
         upload = SimpleUploadedFile("foods.csv", content.encode("utf-8"), content_type="text/csv")
         response = self.client.post(self.import_url, {"csv_file": upload})
