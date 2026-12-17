@@ -1,9 +1,11 @@
+import csv
 from decimal import Decimal
+import io
 import tempfile
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.management import call_command, CommandError
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -179,3 +181,76 @@ class SessionAuthenticationTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.json())
+
+
+
+class FoodCatalogueImportValidationTests(TestCase):
+    fieldnames = [
+        "name", "category", "preparation", "calories_kcal_per_100g",
+        "protein_g_per_100g", "carbohydrates_g_per_100g",
+        "fat_g_per_100g", "fibre_g_per_100g", "source_name",
+        "source_reference", "is_verified", "regional_names",
+        "source_record_id", "dataset_name", "dataset_version",
+        "license_name", "license_url", "source_retrieved_at",
+        "permission_reference",
+    ]
+
+    def write_csv(self, **overrides):
+        row = {
+            "name": "Validation sample", "category": "other",
+            "preparation": "raw", "calories_kcal_per_100g": "100",
+            "protein_g_per_100g": "5", "carbohydrates_g_per_100g": "10",
+            "fat_g_per_100g": "2", "fibre_g_per_100g": "1",
+            "source_name": "Test source",
+            "source_reference": "https://example.org/food",
+            "is_verified": "false", "regional_names": "[]",
+            "source_record_id": "", "dataset_name": "",
+            "dataset_version": "", "license_name": "",
+            "license_url": "", "source_retrieved_at": "",
+            "permission_reference": "",
+        }
+        row.update(overrides)
+        output = io.StringIO()
+        writer = csv.DictWriter(output, fieldnames=self.fieldnames)
+        writer.writeheader()
+        writer.writerow(row)
+        return output.getvalue()
+
+    def run_import(self, content, *args):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "foods.csv"
+            path.write_text(content, encoding="utf-8")
+            call_command("import_food_catalogue", str(path), *args)
+
+    def test_verified_food_without_provenance_is_rejected(self):
+        with self.assertRaisesMessage(CommandError, "verified foods require provenance fields"):
+            self.run_import(self.write_csv(is_verified="true"))
+        self.assertFalse(FoodItem.objects.filter(name="Validation sample").exists())
+
+    def test_verified_food_with_required_provenance_is_accepted(self):
+        self.run_import(self.write_csv(
+            is_verified="true", source_record_id="SRC-001",
+            dataset_name="Test Dataset", dataset_version="1.0",
+            license_name="CC0",
+            license_url="https://creativecommons.org/publicdomain/zero/1.0/",
+        ))
+        food = FoodItem.objects.get(name="Validation sample")
+        self.assertTrue(food.is_verified)
+        self.assertEqual(food.source_record_id, "SRC-001")
+
+    def test_negative_nutrient_value_is_rejected(self):
+        with self.assertRaisesMessage(CommandError, "must be finite and non-negative"):
+            self.run_import(self.write_csv(protein_g_per_100g="-1"))
+        self.assertFalse(FoodItem.objects.filter(name="Validation sample").exists())
+
+    def test_invalid_retrieval_date_is_rejected(self):
+        with self.assertRaisesMessage(CommandError, "source_retrieved_at must use YYYY-MM-DD"):
+            self.run_import(self.write_csv(source_retrieved_at="17-12-2026"))
+        self.assertFalse(FoodItem.objects.filter(name="Validation sample").exists())
+
+    def test_duplicate_food_is_skipped_without_update_flag(self):
+        self.run_import(self.write_csv())
+        self.run_import(self.write_csv(protein_g_per_100g="99"))
+        food = FoodItem.objects.get(name="Validation sample")
+        self.assertEqual(FoodItem.objects.filter(name="Validation sample").count(), 1)
+        self.assertEqual(food.protein_g_per_100g, Decimal("5"))
