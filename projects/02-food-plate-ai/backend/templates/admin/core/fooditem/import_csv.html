@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+<div id="content-main">
+  <p>Upload a UTF-8 CSV to add food records or update existing records by exact food name.</p>
+  <p>Required columns: <code>name, category, preparation, calories_kcal_per_100g, protein_g_per_100g, carbohydrates_g_per_100g, fat_g_per_100g, fibre_g_per_100g, source_name, source_reference, is_verified</code>.</p>
+  <p>Optional columns: <code>regional_names</code> (JSON array), <code>source_record_id, dataset_name, dataset_version, license_name, license_url, source_retrieved_at, permission_reference</code>.</p>
+  <p><strong>Safety:</strong> use <code>is_verified=false</code> for unreviewed foods. Verified rows must include source record, dataset/version and licence details. The import validates the whole file before saving; if any row fails validation, no rows are imported.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-row">
+      <label for="id_csv_file"><strong>Food catalogue CSV</strong></label><br>
+      <input id="id_csv_file" type="file" name="csv_file" accept=".csv,text/csv" required>
+    </div>
+    <div class="form-row" style="margin-top: 1rem;">
+      <label><input type="checkbox" name="update_existing"> Update existing foods with the same exact name (leave unchecked to skip duplicates)</label>
+    </div>
+    <div class="submit-row">
+      <input type="submit" value="Validate and import CSV" class="default">
+      <a href="{{ changelist_url }}" class="closelink">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
