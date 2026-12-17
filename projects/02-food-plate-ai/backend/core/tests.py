@@ -86,8 +86,8 @@ class FoodCatalogueImportTests(TestCase):
         csv_content = (
             "name,category,preparation,calories_kcal_per_100g,protein_g_per_100g,"
             "carbohydrates_g_per_100g,fat_g_per_100g,fibre_g_per_100g,"
-            "source_name,source_reference,is_verified,regional_names\n"
-            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,https://example.org/data,true,"[""soru"", ""annam""]"\n'
+            "source_name,source_reference,is_verified,regional_names,source_record_id,dataset_name,dataset_version,license_name,license_url\n"
+            'Cooked rice,grain,cooked,130,2.7,28,0.3,0.4,Test source,https://example.org/data,true,"[""soru"", ""annam""]",TEST-001,Test Dataset,1.0,CC0,https://creativecommons.org/publicdomain/zero/1.0/\n'
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "foods.csv"
