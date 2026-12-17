@@ -1,5 +1,6 @@
 import csv
 import json
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.core.management.base import BaseCommand, CommandError
@@ -16,10 +17,15 @@ NUTRIENT_COLUMNS = (
     "calories_kcal_per_100g", "protein_g_per_100g",
     "carbohydrates_g_per_100g", "fat_g_per_100g", "fibre_g_per_100g",
 )
+PROVENANCE_COLUMNS = (
+    "source_record_id", "dataset_name", "dataset_version",
+    "license_name", "license_url", "source_retrieved_at",
+    "permission_reference",
+)
 
 
 class Command(BaseCommand):
-    help = "Import reviewed food composition values from a provenance-labelled CSV."
+    help = "Import provenance-labelled food composition values from a CSV."
 
     def add_arguments(self, parser):
         parser.add_argument("csv_path")
@@ -27,11 +33,8 @@ class Command(BaseCommand):
         parser.add_argument("--update", action="store_true", help="Update existing entries by exact food name.")
 
     def handle(self, *args, **options):
-        path = options["csv_path"]
-        dry_run = options["dry_run"]
-        update = options["update"]
         try:
-            handle = open(path, "r", encoding="utf-8-sig", newline="")
+            handle = open(options["csv_path"], "r", encoding="utf-8-sig", newline="")
         except OSError as exc:
             raise CommandError(f"Could not open CSV file: {exc}") from exc
 
@@ -54,16 +57,11 @@ class Command(BaseCommand):
                     try:
                         regional_names = json.loads(raw_regional_names)
                     except json.JSONDecodeError as exc:
-                        raise CommandError(
-                            f"Line {line_number}: regional_names must be a JSON array of strings."
-                        ) from exc
-                    if (
-                        not isinstance(regional_names, list)
-                        or any(not isinstance(value, str) or not value.strip() for value in regional_names)
+                        raise CommandError(f"Line {line_number}: regional_names must be a JSON array.") from exc
+                    if not isinstance(regional_names, list) or any(
+                        not isinstance(value, str) or not value.strip() for value in regional_names
                     ):
-                        raise CommandError(
-                            f"Line {line_number}: regional_names must be a JSON array of non-empty strings."
-                        )
+                        raise CommandError(f"Line {line_number}: regional_names must contain non-empty strings.")
                     regional_names = list(dict.fromkeys(value.strip() for value in regional_names))
 
                 values = {
@@ -88,12 +86,38 @@ class Command(BaseCommand):
                 values["preparation"] = (row.get("preparation") or "").strip()
                 values["source_reference"] = (row.get("source_reference") or "").strip()
 
+                for column in PROVENANCE_COLUMNS:
+                    values[column] = (row.get(column) or "").strip()
+
+                retrieved = values["source_retrieved_at"]
+                if retrieved:
+                    try:
+                        values["source_retrieved_at"] = date.fromisoformat(retrieved)
+                    except ValueError as exc:
+                        raise CommandError(
+                            f"Line {line_number}: source_retrieved_at must use YYYY-MM-DD."
+                        ) from exc
+                else:
+                    values["source_retrieved_at"] = None
+
+                if values["is_verified"]:
+                    required_provenance = (
+                        "source_record_id", "dataset_name", "dataset_version",
+                        "license_name", "license_url", "source_reference",
+                    )
+                    absent = [field for field in required_provenance if not values.get(field)]
+                    if absent:
+                        raise CommandError(
+                            f"Line {line_number}: verified foods require provenance fields: "
+                            + ", ".join(absent)
+                        )
+
                 existing = FoodItem.objects.filter(name=name).first()
-                if existing and not update:
+                if existing and not options["update"]:
                     skipped += 1
                     self.stdout.write(self.style.WARNING(f"Skipped existing food: {name}"))
                     continue
-                if dry_run:
+                if options["dry_run"]:
                     if existing:
                         updated += 1
                     else:
@@ -108,7 +132,7 @@ class Command(BaseCommand):
                     FoodItem.objects.create(**values)
                     created += 1
 
-        action = "Would import" if dry_run else "Imported"
+        action = "Would import" if options["dry_run"] else "Imported"
         self.stdout.write(self.style.SUCCESS(
             f"{action}: {created} new, {updated} updated, {skipped} skipped."
         ))
